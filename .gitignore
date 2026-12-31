@@ -1,0 +1,6 @@
+build/
+core/target/
+core/devdata/
+*.apk
+*.idsig
+build-preview/

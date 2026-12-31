@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LockFlow-TV</string>
+    <string name="accessibility_label">Веб-пульт LockFlow-TV</string>
+    <string name="accessibility_desc">Позволяет управлять стрелками, кнопкой OK и вводить текст с компьютера в любом приложении на телевизоре.</string>
+</resources>

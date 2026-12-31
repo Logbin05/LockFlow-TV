@@ -1,0 +1,2382 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<title>LockFlow-TV</title>
+<style>
+/* LockFlow-TV · веб-пульт в стиле tvOS 17: размытые обои телевизора, «стеклянные» панели, белый фокус */
+:root {
+  --accent: #0A84FF;
+  --glass: rgba(28, 28, 32, .58);
+  --glass-strong: rgba(36, 36, 40, .82);
+  --fill: rgba(255, 255, 255, .08);
+  --fill2: rgba(255, 255, 255, .14);
+  --line: rgba(255, 255, 255, .09);
+  --text: #FFFFFF; --text2: rgba(235, 235, 245, .62); --text3: rgba(235, 235, 245, .32);
+  --sep: rgba(255, 255, 255, .08);
+  --danger: #FF453A; --ok: #30D158; --warn: #FFD60A;
+  --r: 26px; --r-sm: 14px;
+  --blur: saturate(160%) blur(32px);
+  --ease: cubic-bezier(.25, .8, .25, 1);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; }
+body { font: 15px/1.45 var(--font); color: var(--text); background: #000; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+a { color: var(--accent); }
+.hidden { display: none !important; }
+:focus-visible { outline: 3px solid rgba(255, 255, 255, .85); outline-offset: 3px; }
+
+/* ---------- фон: обои телевизора, сильно размытые ---------- */
+#backdrop { position: fixed; inset: -10%; z-index: -2; background: #0b1020; filter: blur(70px) saturate(140%); transform: scale(1.1); transition: background .8s; }
+#backdrop-shade { position: fixed; inset: 0; z-index: -1; background: radial-gradient(ellipse at 50% 0%, rgba(0,0,0,.15), rgba(0,0,0,.55) 70%), linear-gradient(180deg, rgba(0,0,0,.2), rgba(0,0,0,.6)); }
+
+/* ---------- каркас ---------- */
+.app { min-height: 100vh; }
+.topbar { position: sticky; top: 0; z-index: 30; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 14px clamp(16px, 3vw, 36px);
+  background: rgba(10, 10, 14, .45); backdrop-filter: saturate(160%) blur(24px); -webkit-backdrop-filter: saturate(160%) blur(24px); box-shadow: 0 1px 0 var(--line); }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff; flex: none;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 60%, #000), var(--accent)); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent); }
+.brand-name { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text2); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; box-shadow: 0 0 8px var(--ok); }
+.dot.off { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+.tabs { display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--glass); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  box-shadow: inset 0 0 0 1px var(--line), 0 10px 30px rgba(0,0,0,.25); }
+.nav-item { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 999px; color: var(--text2); font-weight: 600; font-size: 14.5px;
+  transition: background .25s var(--ease), color .25s, transform .25s var(--ease); white-space: nowrap; }
+.nav-item svg { width: 18px; height: 18px; flex: none; }
+.nav-item:hover { color: var(--text); background: var(--fill); }
+.nav-item.active { background: #fff; color: #000; box-shadow: 0 6px 16px rgba(0,0,0,.3); }
+.side-foot { justify-self: end; font-size: 12.5px; color: var(--text3); text-align: right; }
+main { padding: 18px clamp(16px, 3vw, 36px) 120px; max-width: 1240px; margin: 0 auto; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 12px 0 26px; flex-wrap: wrap; }
+h1 { font-size: 44px; line-height: 1.05; letter-spacing: -.025em; margin: 0; font-weight: 800; text-shadow: 0 2px 24px rgba(0,0,0,.35); }
+.sub { color: var(--text2); margin: 8px 0 0; font-size: 16px; }
+h2 { font-size: 20px; letter-spacing: -.01em; margin: 0 0 14px; font-weight: 700; }
+.card { background: var(--glass); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); border-radius: var(--r); padding: 24px;
+  box-shadow: inset 0 0 0 1px var(--line), 0 20px 50px rgba(0,0,0,.25); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+.cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.stack { display: flex; flex-direction: column; gap: 18px; }
+.tabbar { display: none; }
+
+/* ---------- элементы: белый фокус как на tvOS ---------- */
+a.btn { color: var(--text); text-decoration: none; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 20px; border-radius: 999px;
+  background: var(--fill2); font-weight: 600; transition: transform .22s var(--ease), background .22s, color .22s, box-shadow .22s; white-space: nowrap; }
+.btn:hover { background: #fff; color: #000; transform: scale(1.04); box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: #fff; color: #000; }
+.btn.primary:hover { background: #fff; }
+.btn.danger { color: var(--danger); }
+.btn.danger:hover { background: var(--danger); color: #fff; }
+.btn.small { height: 32px; padding: 0 14px; font-size: 13px; }
+.btn svg { width: 18px; height: 18px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--sep); }
+.row:first-of-type { border-top: 0; }
+.row-label { font-weight: 600; }
+.row-hint { color: var(--text2); font-size: 13px; }
+.row-value { color: var(--text2); text-align: right; overflow-wrap: anywhere; }
+.switch { position: relative; width: 51px; height: 31px; border-radius: 999px; background: rgba(120,120,128,.36); transition: background .25s; flex: none; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff;
+  box-shadow: 0 3px 8px rgba(0,0,0,.3); transition: transform .25s var(--ease); }
+.switch[aria-checked="true"] { background: var(--ok); }
+.switch[aria-checked="true"]::after { transform: translateX(20px); }
+.switch:disabled { opacity: .4; cursor: default; }
+/* Скругление не «таблеткой»: при переносе на вторую строку углы не вылезают за блок */
+.seg { display: inline-flex; background: var(--fill); border-radius: 18px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button { padding: 7px 16px; border-radius: 15px; font-size: 13.5px; font-weight: 600; color: var(--text2); transition: background .2s, color .2s; }
+.seg button:hover { color: var(--text); }
+.seg button[aria-pressed="true"] { background: #fff; color: #000; }
+input[type=text], input[type=search], input[type=time], textarea { width: 100%; border: 0; border-radius: var(--r-sm); background: var(--fill); padding: 12px 16px; outline: none; resize: vertical;
+  box-shadow: inset 0 0 0 1px var(--line); }
+input::placeholder, textarea::placeholder { color: var(--text3); }
+input[type=text]:focus, input[type=search]:focus, textarea:focus { background: var(--fill2); box-shadow: 0 0 0 2px #fff; }
+.slider { display: flex; align-items: center; gap: 14px; }
+.slider svg { width: 20px; height: 20px; color: var(--text2); flex: none; }
+.slider button svg { color: var(--text); }
+input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; height: 30px; background: transparent; cursor: pointer; --p: 50%; }
+input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #fff var(--p), rgba(255,255,255,.18) var(--p)); }
+input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #fff var(--p), rgba(255,255,255,.18) var(--p)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -8px; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.45); }
+input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.45); }
+.slider-val { min-width: 48px; text-align: right; color: var(--text2); font-variant-numeric: tabular-nums; }
+.note { display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; border-radius: var(--r-sm); background: rgba(255, 214, 10, .12); box-shadow: inset 0 0 0 1px rgba(255,214,10,.2); font-size: 14px; }
+.note svg { width: 20px; height: 20px; color: var(--warn); flex: none; margin-top: 1px; }
+.note .btn { margin-top: 10px; }
+.kbd { display: inline-block; min-width: 24px; padding: 2px 7px; border-radius: 7px; background: var(--fill2); font-size: 12px; text-align: center; font-weight: 700; }
+.muted { color: var(--text2); }
+.empty { color: var(--text2); padding: 28px; text-align: center; }
+.steps { margin: 0; padding-left: 22px; display: grid; gap: 8px; color: var(--text2); font-size: 14px; }
+.steps b { color: var(--text); font-weight: 600; }
+
+/* ---------- пульт в духе Siri Remote ---------- */
+.remote-wrap { display: grid; grid-template-columns: minmax(300px, 360px) 1fr; gap: 22px; align-items: start; }
+.remote { background: linear-gradient(180deg, #3a3a3e, #1d1d20 40%, #161618); border-radius: 44px; padding: 28px 26px 30px; color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(255,255,255,.06), 0 30px 70px rgba(0,0,0,.55); }
+.pad { position: relative; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #3b3b3f, #232326 70%);
+  touch-action: none; user-select: none; box-shadow: inset 0 2px 1px rgba(255,255,255,.08), inset 0 -2px 6px rgba(0,0,0,.5), 0 2px 0 rgba(0,0,0,.4); }
+.pad-dir { position: absolute; width: 28%; height: 28%; display: grid; place-items: center; color: rgba(255,255,255,.5); border-radius: 50%; transition: color .15s, background .15s; }
+.pad-dir:hover { color: #fff; }
+.pad-dir svg { width: 24px; height: 24px; }
+.pad-dir.up { top: 3%; left: 36%; } .pad-dir.down { bottom: 3%; left: 36%; }
+.pad-dir.left { left: 3%; top: 36%; } .pad-dir.right { right: 3%; top: 36%; }
+.pad-ok { position: absolute; inset: 31%; border-radius: 50%; background: linear-gradient(180deg, #4a4a4e, #333336); display: grid; place-items: center; font-weight: 700; letter-spacing: .06em;
+  box-shadow: 0 4px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.14); transition: transform .12s, background .15s; }
+.pad-ok:hover { background: linear-gradient(180deg, #58585c, #3c3c40); }
+.pad.flash-up .up, .pad.flash-down .down, .pad.flash-left .left, .pad.flash-right .right { color: #fff; background: rgba(255,255,255,.08); }
+.pad.flash-ok .pad-ok { transform: scale(.93); background: #fff; color: #000; }
+.pad-mode { display: flex; justify-content: center; margin-bottom: 18px; }
+.pad-mode .seg { background: rgba(255,255,255,.08); }
+.pad.mouse { border-radius: 28px; aspect-ratio: 4/3; background: radial-gradient(circle at 50% 30%, #38383c, #232326 75%); cursor: crosshair; }
+.pad.mouse .pad-dir, .pad.mouse .pad-ok { display: none; }
+.pad.mouse::after { content: "Тачпад"; position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 12px; color: rgba(255,255,255,.3); letter-spacing: .08em; text-transform: uppercase; }
+.pad.mouse.locked { box-shadow: 0 0 0 3px var(--accent), inset 0 1px 0 rgba(255,255,255,.08); }
+.pad.mouse.locked::after { content: "Мышь захвачена · Esc — отпустить"; color: rgba(255,255,255,.6); }
+.pad.mouse.flash-ok { background: radial-gradient(circle at 50% 30%, #4a4a50, #2c2c30 75%); }
+.pad-hint { text-align: center; font-size: 12px; color: rgba(255,255,255,.42); margin: 16px 0 20px; }
+.rbtns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; justify-items: center; }
+.rbtn { width: 68px; height: 68px; border-radius: 50%; background: linear-gradient(180deg, #38383c, #26262a); color: #fff; display: grid; place-items: center;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 3px 8px rgba(0,0,0,.4); transition: transform .12s, background .15s; }
+.rbtn:hover { background: linear-gradient(180deg, #46464a, #303034); }
+.rbtn:active, .rbtn.flash { transform: scale(.92); background: #fff; color: #000; }
+.rbtn svg { width: 22px; height: 22px; }
+.rbtn small { display: block; font-size: 10px; color: rgba(255,255,255,.55); margin-top: -1px; }
+.rbtn.flash small, .rbtn:active small { color: rgba(0,0,0,.6); }
+.vol { display: grid; grid-template-rows: 1fr 1fr; grid-row: span 2; width: 68px; border-radius: 34px; overflow: hidden;
+  background: linear-gradient(180deg, #38383c, #26262a); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 3px 8px rgba(0,0,0,.4); }
+.vol .rbtn { width: 68px; height: auto; border-radius: 0; background: none; box-shadow: none; }
+.vol .rbtn:hover { background: rgba(255,255,255,.06); }
+.vol .rbtn:active, .vol .rbtn.flash { background: #fff; }
+.now { display: flex; align-items: center; gap: 16px; }
+.now-icon { width: 60px; height: 60px; border-radius: 16px; display: grid; place-items: center; background: var(--fill); overflow: hidden; flex: none; box-shadow: 0 8px 20px rgba(0,0,0,.3); }
+.now-icon img { width: 70%; height: 70%; object-fit: contain; }
+.shortcuts { display: grid; grid-template-columns: auto 1fr; gap: 9px 14px; font-size: 13.5px; color: var(--text2); align-items: center; }
+
+/* ---------- приложения: плитки и витрина как на ТВ ---------- */
+.apps-hero { position: relative; height: 230px; border-radius: var(--r); overflow: hidden; margin-bottom: 26px; box-shadow: inset 0 0 0 1px var(--line), 0 20px 50px rgba(0,0,0,.3); }
+.apps-hero-art { position: absolute; inset: -30%; background-repeat: no-repeat; background-position: 70% 45%; background-size: 55%; filter: blur(46px) saturate(150%); transition: background-color .5s; }
+.apps-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.55), rgba(0,0,0,.05) 70%), linear-gradient(0deg, rgba(0,0,0,.35), transparent 60%); }
+.apps-hero-text { position: absolute; left: 32px; bottom: 28px; right: 32px; z-index: 1; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.apps-hero-title { font-size: 46px; font-weight: 800; letter-spacing: -.02em; line-height: 1; text-shadow: 0 4px 24px rgba(0,0,0,.4); }
+.apps-hero-sub { color: var(--text2); margin-top: 8px; }
+.apps-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.apps-tools input { width: 240px; border-radius: 999px; }
+.section-title { display: flex; align-items: baseline; justify-content: space-between; margin: 28px 0 14px; }
+.section-title h2 { margin: 0; }
+.section-title span { color: var(--text2); font-size: 13px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 26px 22px; min-height: 60px; border-radius: var(--r); padding: 6px; transition: background .2s; }
+.tiles.dock { background: var(--glass); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); padding: 20px; box-shadow: inset 0 0 0 1px var(--line); }
+.tiles.drop-target { background: rgba(255,255,255,.1); }
+.tile { position: relative; cursor: pointer; user-select: none; }
+.tile-card { position: relative; aspect-ratio: 5/3; border-radius: 14px; display: grid; place-items: center; overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0,0,0,.3); transition: transform .3s var(--ease), box-shadow .3s var(--ease); }
+.tile-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,.35), rgba(255,255,255,0) 50%); opacity: 0; transition: opacity .3s; }
+.tile:hover .tile-card, .tile:focus-visible .tile-card { transform: scale(1.1) translateY(-4px); box-shadow: 0 26px 46px rgba(0,0,0,.55); }
+.tile:hover .tile-card::after { opacity: 1; }
+.tile:hover { z-index: 2; }
+.tile-card img { width: 46%; height: 70%; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,.25)); }
+.tile-letter { font-size: 36px; font-weight: 700; color: rgba(255,255,255,.92); }
+.tile-name { margin-top: 12px; text-align: center; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text2); transition: color .2s, transform .3s var(--ease); }
+.tile:hover .tile-name { color: var(--text); transform: translateY(6px); }
+.tile-more { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; background: rgba(0,0,0,.5); color: #fff;
+  display: grid; place-items: center; opacity: 0; transition: opacity .15s, background .15s; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 3; }
+.tile-more:hover { background: #fff; color: #000; }
+.tile:hover .tile-more, .tile-more:focus-visible { opacity: 1; }
+.tile.dragging { opacity: .35; }
+.tile.drop-before::before, .tile.drop-after::before { content: ""; position: absolute; top: 4%; bottom: 30%; width: 4px; border-radius: 2px; background: #fff; z-index: 4; box-shadow: 0 0 12px #fff; }
+.tile.drop-before::before { left: -13px; } .tile.drop-after::before { right: -13px; }
+.tile.hidden-app .tile-card { filter: grayscale(.7); opacity: .55; }
+.menu { position: fixed; z-index: 50; min-width: 240px; padding: 8px; border-radius: 18px; background: var(--glass-strong);
+  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); box-shadow: inset 0 0 0 1px var(--line), 0 30px 60px rgba(0,0,0,.5); animation: pop .16s var(--ease); }
+.menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 14px; border-radius: 10px; text-align: left; font-weight: 500; }
+.menu button:hover { background: #fff; color: #000; }
+.menu button.danger { color: var(--danger); }
+.menu button.danger:hover { background: var(--danger); color: #fff; }
+.menu hr { border: 0; border-top: 1px solid var(--sep); margin: 6px 8px; }
+@keyframes pop { from { opacity: 0; transform: scale(.95); } }
+
+/* ---------- установка и обновление ---------- */
+.drop { display: block; border: 2px dashed rgba(255,255,255,.2); border-radius: var(--r); padding: 56px 24px; text-align: center; transition: border-color .2s, background .2s;
+  cursor: pointer; background: var(--glass); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); }
+.drop.over, .drop:hover { border-color: #fff; background: rgba(255,255,255,.08); }
+.drop svg { width: 56px; height: 56px; color: #fff; }
+.drop h2 { margin: 14px 0 6px; }
+.progress { height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; margin-top: 10px; }
+.progress div { height: 100%; width: 0; background: #fff; transition: width .2s; }
+.upl { display: flex; gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--sep); }
+.upl:first-child { border-top: 0; }
+.upl-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--fill); display: grid; place-items: center; flex: none; }
+.upl-body { flex: 1; min-width: 0; }
+.upl-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upd-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.upd-logo { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; color: #fff; flex: none;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 60%, #000), var(--accent)); }
+.upd-logo svg { width: 24px; height: 24px; }
+.upd-versions { display: flex; align-items: center; gap: 18px; padding: 16px 20px; border-radius: 18px; background: var(--fill); }
+.upd-versions b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.upd-versions svg { width: 22px; height: 22px; color: var(--text2); transform: rotate(90deg); }
+.upd-status { margin-top: 10px; font-size: 14px; color: var(--text2); }
+.upd-status.err { color: var(--danger); }
+.upd-status.ok { color: var(--ok); font-weight: 600; }
+.mini-remote { display: flex; gap: 8px; flex-wrap: wrap; }
+.mini-remote .btn { min-width: 54px; }
+
+/* ---------- телевизор ---------- */
+.shortcuts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.sc { display: flex; align-items: center; gap: 10px; padding: 14px; border-radius: 16px; background: var(--fill); text-align: left; font-weight: 600;
+  transition: background .2s, color .2s, transform .22s var(--ease); }
+.sc:hover { background: #fff; color: #000; transform: scale(1.04); }
+.sc svg { width: 20px; height: 20px; flex: none; }
+.meter { height: 8px; border-radius: 4px; background: rgba(255,255,255,.15); overflow: hidden; margin-top: 6px; }
+.meter div { height: 100%; background: #fff; border-radius: 4px; }
+.screen-shot { width: 100%; border-radius: 14px; display: block; background: #000; box-shadow: 0 16px 40px rgba(0,0,0,.4); margin-top: 14px; }
+
+/* ---------- оформление ---------- */
+.look { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
+.tv-frame { background: #0B0B0C; padding: 10px; border-radius: 20px; box-shadow: 0 30px 70px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.06); position: sticky; top: 90px; }
+.tv { position: relative; aspect-ratio: 16/9; border-radius: 8px; overflow: hidden; background: #111; color: #fff; container-type: inline-size; }
+.tv-bg { position: absolute; inset: 0; background-size: cover; background-position: center; transition: background .5s; }
+.tv-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.6)); }
+.tv-art { position: absolute; inset: -20%; filter: blur(28px) saturate(150%); background-repeat: no-repeat; background-position: 72% 40%; background-size: 50%; }
+.tv-inner { position: absolute; inset: 0; padding: 4.5cqw 6.5cqw; display: flex; flex-direction: column; }
+.tv-clock { position: absolute; top: 2.8cqw; right: 6.5cqw; font-size: 2.1cqw; }
+.tv-title { margin-top: 10cqw; font-size: 4.8cqw; font-weight: 800; letter-spacing: -.02em; }
+.tv-hint { font-size: 1.2cqw; opacity: .5; margin-top: 1.2cqw; }
+.tv-dock { margin-top: auto; }
+.tv-row { display: grid; gap: 1.6cqw 3.4%; }
+.tv-row + .tv-row { margin-top: 1.8cqw; }
+.tv-tile { min-width: 0; }
+.tv-card { aspect-ratio: 5/3; border-radius: .9cqw; display: grid; place-items: center; transition: transform .3s; }
+.tv-card img { width: 42%; height: 62%; object-fit: contain; }
+.tv-tile.focus .tv-card { transform: scale(1.13); box-shadow: 0 1.4cqw 2.4cqw rgba(0,0,0,.45); }
+.tv-label { font-size: 1.3cqw; text-align: center; margin-top: 1.4cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; }
+.tv.labels-always .tv-label { opacity: .9; }
+.tv-more { font-size: 1.4cqw; font-weight: 700; opacity: .6; margin: 2.2cqw 0 1.2cqw; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; }
+.swatch { position: relative; aspect-ratio: 16/10; border-radius: 14px; overflow: hidden; background-size: cover; background-position: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); transition: transform .2s var(--ease); }
+.swatch:hover { transform: scale(1.06); }
+.swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px rgba(0,0,0,.6), 0 0 0 5.5px #fff; }
+.swatch span { position: absolute; left: 9px; bottom: 7px; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+.swatch.add { display: grid; place-items: center; background: var(--fill); color: var(--text2); box-shadow: none; }
+.swatch.add svg { width: 26px; height: 26px; }
+.swatch-del { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; display: grid; place-items: center; font-size: 13px; }
+.colors { display: flex; gap: 14px; flex-wrap: wrap; }
+.color { width: 36px; height: 36px; border-radius: 50%; transition: transform .2s var(--ease); }
+.color:hover { transform: scale(1.12); }
+.color[aria-pressed="true"] { box-shadow: 0 0 0 3px rgba(0,0,0,.6), 0 0 0 5.5px #fff; }
+
+/* ---------- устройства ---------- */
+.dev { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--sep); }
+.dev:first-child { border-top: 0; }
+.dev-icon { width: 46px; height: 46px; border-radius: 13px; background: var(--fill); display: grid; place-items: center; flex: none; }
+.dev-icon svg { width: 24px; height: 24px; }
+.dev-body { flex: 1; min-width: 0; }
+.badge { display: inline-block; padding: 2px 9px; border-radius: 999px; background: #fff; color: #000; font-size: 11.5px; font-weight: 700; margin-left: 8px; vertical-align: 1px; }
+.ev { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--sep); align-items: flex-start; }
+.ev:first-child { border-top: 0; }
+.ev-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--text3); }
+.ev-dot.good { background: var(--ok); } .ev-dot.bad { background: var(--danger); } .ev-dot.warn { background: var(--warn); }
+.ev-body { flex: 1; min-width: 0; }
+.ev-time { color: var(--text2); font-size: 12.5px; white-space: nowrap; }
+.window-live { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 16px; background: rgba(48, 209, 88, .14); margin-top: 14px; }
+
+/* ---------- сопряжение ---------- */
+.pair { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.pair-card { width: min(460px, 100%); text-align: center; }
+.pair-tv { width: 92px; height: 92px; margin: 0 auto 22px; border-radius: 26px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 60%, #000), var(--accent)); box-shadow: 0 18px 40px color-mix(in srgb, var(--accent) 40%, transparent); }
+.pair-tv svg { width: 48px; height: 48px; }
+.pair h1 { font-size: 32px; }
+.code { display: flex; justify-content: center; gap: 10px; margin: 26px 0 18px; }
+.code input { width: 50px; height: 64px; text-align: center; font-size: 28px; font-weight: 700; border-radius: 14px; background: var(--glass); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); padding: 0; }
+.code input:focus { box-shadow: 0 0 0 2px #fff; }
+.code.shake { animation: shake .4s; }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.pair-err { color: var(--danger); min-height: 22px; }
+.closed-box { text-align: left; background: var(--glass); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); border-radius: 20px; padding: 20px 22px; box-shadow: inset 0 0 0 1px var(--line); margin-top: 22px; }
+
+/* ---------- трансляция ---------- */
+.cast-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
+.cast-screen { position: relative; aspect-ratio: 16/9; border-radius: 20px; overflow: hidden; background: rgba(0,0,0,.6); display: grid; place-items: center; box-shadow: inset 0 0 0 1px var(--line), 0 24px 60px rgba(0,0,0,.45); }
+.cast-screen video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+.cast-idle { text-align: center; color: rgba(255,255,255,.6); padding: 24px; }
+.cast-idle svg { width: 64px; height: 64px; color: rgba(255,255,255,.35); margin-bottom: 10px; }
+.cast-live { position: absolute; top: 14px; left: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; font-size: 12.5px; font-weight: 600;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-variant-numeric: tabular-nums; }
+.pill .rec { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); animation: blink 1.4s infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.mode-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mode { text-align: left; padding: 16px; border-radius: 18px; background: var(--fill); transition: background .2s, color .2s, transform .22s var(--ease); }
+.mode:hover { background: var(--fill2); }
+.mode[aria-pressed="true"] { background: #fff; color: #000; }
+.mode[aria-pressed="true"] span { color: rgba(0,0,0,.6); }
+.mode svg { width: 30px; height: 30px; }
+.qual { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.qual-tv { margin-top: 10px; font-size: 12.5px; color: var(--text2); }
+.qual.buf { grid-template-columns: repeat(3, 1fr); }
+.qual .mode { padding: 14px; }
+.qual .mode b { margin-top: 0; font-size: 15px; }
+.mode b { display: block; margin-top: 8px; }
+.mode span { font-size: 13px; color: var(--text2); }
+.big-btn { width: 100%; height: 54px; font-size: 16px; }
+.hero { text-align: center; padding: 40px 24px; }
+.hero svg.hero-icon { width: 64px; height: 64px; }
+.hero h2 { font-size: 26px; margin: 14px 0 8px; }
+.hero p { color: var(--text2); max-width: 540px; margin: 0 auto 22px; }
+
+/* ---------- всплывающее ---------- */
+.toast { position: fixed; left: 50%; bottom: 30px; transform: translate(-50%, 20px); opacity: 0; z-index: 100; max-width: min(540px, calc(100% - 32px));
+  padding: 13px 22px; border-radius: 18px; background: var(--glass-strong); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); color: #fff; font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--line), 0 16px 40px rgba(0,0,0,.45); transition: opacity .25s, transform .25s var(--ease); pointer-events: none; text-align: center; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.err { background: rgba(160, 30, 24, .92); }
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 60; display: grid; place-items: center; padding: 16px; animation: fade .15s; }
+.modal { width: min(420px, 100%); background: var(--glass-strong); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); border-radius: 26px; padding: 26px;
+  box-shadow: inset 0 0 0 1px var(--line), 0 40px 90px rgba(0,0,0,.6); animation: pop .2s var(--ease); }
+.modal h2 { margin-bottom: 8px; }
+.modal p { color: var(--text2); margin: 0 0 22px; }
+.modal-btns { display: flex; gap: 10px; justify-content: flex-end; }
+@keyframes fade { from { opacity: 0; } }
+
+/* ---------- телефоны ---------- */
+@media (max-width: 960px) {
+  .topbar { grid-template-columns: 1fr auto; }
+  .topbar .tabs, .side-foot { display: none; }
+  main { padding: 8px 16px 120px; }
+  h1 { font-size: 32px; }
+  .tabbar { display: flex; position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 40; justify-content: space-around; padding: 6px;
+    border-radius: 26px; background: var(--glass-strong); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); box-shadow: inset 0 0 0 1px var(--line), 0 16px 40px rgba(0,0,0,.45); }
+  .tabbar .nav-item { flex-direction: column; gap: 2px; height: auto; font-size: 9.5px; padding: 7px 2px; flex: 1 1 0; min-width: 0; border-radius: 18px; }
+  .tabbar .nav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .apps-hero-text { flex-direction: column; align-items: flex-start; left: 22px; right: 22px; bottom: 20px; }
+  .remote-wrap, .look, .cast-grid { grid-template-columns: 1fr; }
+  .tv-frame { position: static; }
+  .apps-tools { width: 100%; }
+  .apps-tools input { flex: 1; width: auto; }
+  .apps-hero { height: 170px; }
+  .apps-hero-title { font-size: 32px; }
+  .tiles { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 18px 12px; }
+  .tile-more { opacity: 1; }
+  .grid2, .cols2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 1180px) and (min-width: 961px) { .nav-item span { display: none; } .nav-item { padding: 0 14px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div id="backdrop" aria-hidden="true"></div><div id="backdrop-shade" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-tv" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm4 15h8"/></symbol>
+  <symbol id="i-remote" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="5"/><circle cx="12" cy="8.5" r="2.4"/><path d="M12 14.5v.01M12 17.5v.01"/></g></symbol>
+  <symbol id="i-apps" viewBox="0 0 24 24"><g fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2.2"/><rect x="13" y="3" width="8" height="8" rx="2.2"/><rect x="3" y="13" width="8" height="8" rx="2.2"/><rect x="13" y="13" width="8" height="8" rx="2.2"/></g></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 7h9m4 0h3M4 17h3m4 0h9M15 4.5v5M9 14.5v5"/></symbol>
+  <symbol id="i-paint" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6h1.9A4.7 4.7 0 0 0 21 11c0-4.4-4-8-9-8Z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10.5" cy="7" r="1" fill="currentColor"/><circle cx="15" cy="7.5" r="1" fill="currentColor"/></g></symbol>
+  <symbol id="i-devices" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="14" height="10" rx="1.5"/><path d="M6 18h6"/><rect x="17" y="8" width="5" height="12" rx="1.5"/></g></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-8Z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M5 5.5v13l8-6.5-8-6.5Zm10 .5h2v12h-2zm4 0h2v12h-2z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5 7h14M5 12h14M5 17h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M5 12h14"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6m0-6-5 6"/></g></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></g></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.5 1.5 21h21L12 2.5Zm-1 7h2v6h-2v-6Zm0 8h2v2h-2v-2Z"/></symbol>
+  <symbol id="i-pkg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7L12 2.5Z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/></g></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path stroke-linejoin="round" d="M12 2.8 14 5l3-.4.6 3 2.6 1.6-1.2 2.8 1.2 2.8-2.6 1.6-.6 3-3-.4-2 2.2-2-2.2-3 .4-.6-3L3.8 15l1.2-2.8L3.8 9.4 6.4 7.8l.6-3 3 .4 2-2.4Z"/></g></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/></g></symbol>
+  <symbol id="i-bt" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m7 7 10 10-5 4V3l5 4L7 17"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></g></symbol>
+  <symbol id="i-lang" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3Z"/></g></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></symbol>
+  <symbol id="i-disk" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path stroke-linecap="round" d="M7 15h.01M11 15h6"/></g></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></g></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m8 8-4 4 4 4m8-8 4 4-4 4M14 4l-4 16"/></symbol>
+  <symbol id="i-access" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="4.5" r="1.8"/><path d="M5 8.5c2.3.7 4.6 1 7 1s4.7-.3 7-1M12 9.5V14m0 0-3 7m3-7 3 7"/></g></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7.5 14h9"/></g></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M4.6 15a8 8 0 1 0 1.9-8.3L4 9"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m21 15.5-5-5L5 19.5"/></g></symbol>
+  <symbol id="i-cast" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-6"/><path d="M3 12a7 7 0 0 1 7 7M3 15.5A3.5 3.5 0 0 1 6.5 19"/><circle cx="3.5" cy="18.5" r=".6" fill="currentColor"/></g></symbol>
+  <symbol id="i-mirror" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="2" y="5" width="9" height="7" rx="1"/><rect x="13" y="5" width="9" height="7" rx="1"/><path stroke-linecap="round" d="M5 15h3m8 0h3M4.5 8.5h4m8 0h4"/></g></symbol>
+  <symbol id="i-extend" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="2" y="5" width="9" height="7" rx="1"/><rect x="13" y="5" width="9" height="7" rx="1"/><path stroke-linecap="round" d="M5 15h3m8 0h3M9 8.5l6 0m-2-2 2 2-2 2"/></g></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 3 4.5 6v5.5c0 4.5 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5 7.5-9.5V6L12 3Zm-3 9 2 2 4-4"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></g></symbol>
+</svg>
+
+<!-- Сопряжение -->
+<section id="pair" class="pair hidden" aria-labelledby="pair-title">
+  <div class="pair-card">
+    <div class="pair-tv"><svg><use href="#i-tv"/></svg></div>
+    <div class="row-hint" style="font-weight:600;letter-spacing:.04em;margin-bottom:6px">LOCKFLOW-TV</div>
+    <h1 id="pair-title">Подключение к «<span data-tv-name>Телевизор</span>»</h1>
+    <p class="sub" id="pair-step1-text">Чтобы управлять телевизором с этого устройства, покажите на экране ТВ одноразовый код.</p>
+    <div id="pair-step1">
+      <p><button class="btn primary" id="pair-start" style="height:46px;padding:0 26px">Показать код на телевизоре</button></p>
+    </div>
+    <div id="pair-closed" class="hidden">
+      <div class="closed-box">
+        <b id="pair-closed-title">Подключение новых устройств закрыто</b>
+        <p class="row-hint" style="margin:8px 0 10px">Управлять телевизором могут только устройства, которые добавил владелец. Чтобы добавить это устройство:</p>
+        <ol class="steps">
+          <li>На телевизоре откройте <b>Настройки ТВ → Веб-пульт → Подключить новое устройство</b>,</li>
+          <li>или на уже подключённом компьютере или телефоне: <b>Устройства → Подключить новое устройство</b>.</li>
+        </ol>
+        <p class="row-hint" style="margin:10px 0 0">Окно подключения действует 3 минуты и пускает одно устройство.</p>
+      </div>
+      <p><button class="btn" id="pair-retry" style="margin-top:18px">Окно открыто — продолжить</button></p>
+    </div>
+    <div id="pair-step2" class="hidden">
+      <form id="pair-form" autocomplete="off">
+        <div class="code" id="code">
+          <input inputmode="numeric" maxlength="1" aria-label="Цифра 1"><input inputmode="numeric" maxlength="1" aria-label="Цифра 2"><input inputmode="numeric" maxlength="1" aria-label="Цифра 3"><input inputmode="numeric" maxlength="1" aria-label="Цифра 4"><input inputmode="numeric" maxlength="1" aria-label="Цифра 5"><input inputmode="numeric" maxlength="1" aria-label="Цифра 6">
+        </div>
+        <div class="pair-err" id="pair-err" role="alert"></div>
+        <p style="text-align:left;margin:18px 0 6px" class="row-hint">Название этого устройства</p>
+        <input type="text" id="pair-name" maxlength="40">
+        <p style="margin-top:20px;display:flex;gap:10px;justify-content:center">
+          <button type="button" class="btn" id="pair-again">Новый код</button>
+          <button type="submit" class="btn primary" style="padding:0 26px">Подключить</button>
+        </p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- Приложение -->
+<div id="app" class="app hidden">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon"><svg width="22" height="22"><use href="#i-tv"/></svg></div>
+      <div style="min-width:0">
+        <div class="brand-name" data-tv-name>Телевизор</div>
+        <div class="status"><span class="dot" id="dot"></span><span id="status-text">На связи</span></div>
+      </div>
+    </div>
+    <nav class="tabs" id="nav-side"></nav>
+    <div class="side-foot" id="side-foot"></div>
+  </header>
+
+  <main>
+    <!-- Пульт -->
+    <section data-page="remote">
+      <div class="page-head"><div><h1>Пульт</h1><p class="sub">Управляйте телевизором мышью, клавиатурой или касаниями</p></div></div>
+      <div class="remote-wrap">
+        <div class="remote">
+          <div class="pad-mode"><div class="seg" id="pad-mode"></div></div>
+          <div class="pad" id="pad" role="group" aria-label="Навигация">
+            <button class="pad-dir up" data-key="up" aria-label="Вверх"><svg><use href="#i-up"/></svg></button>
+            <button class="pad-dir down" data-key="down" aria-label="Вниз"><svg style="transform:rotate(180deg)"><use href="#i-up"/></svg></button>
+            <button class="pad-dir left" data-key="left" aria-label="Влево"><svg style="transform:rotate(-90deg)"><use href="#i-up"/></svg></button>
+            <button class="pad-dir right" data-key="right" aria-label="Вправо"><svg style="transform:rotate(90deg)"><use href="#i-up"/></svg></button>
+            <button class="pad-ok" data-key="ok" aria-label="OK">OK</button>
+          </div>
+          <div class="pad-hint" id="pad-hint">Проведите по кругу, чтобы перемещаться · коснитесь центра для OK</div>
+          <div class="rbtns">
+            <button class="rbtn" data-key="back" aria-label="Назад"><div><svg><use href="#i-back"/></svg><small>Назад</small></div></button>
+            <button class="rbtn" data-key="home" aria-label="Домой"><div><svg><use href="#i-home"/></svg><small>Домой</small></div></button>
+            <div class="vol">
+              <button class="rbtn" data-key="volup" aria-label="Громче"><svg><use href="#i-plus"/></svg></button>
+              <button class="rbtn" data-key="voldown" aria-label="Тише"><svg><use href="#i-minus"/></svg></button>
+            </div>
+            <button class="rbtn" data-key="playpause" aria-label="Пауза"><div><svg><use href="#i-play"/></svg><small>Пауза</small></div></button>
+            <button class="rbtn" data-key="menu" aria-label="Меню"><div><svg><use href="#i-menu"/></svg><small>Меню</small></div></button>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <div class="now">
+              <div class="now-icon" id="now-icon"><svg width="26" height="26" style="color:var(--accent)"><use href="#i-tv"/></svg></div>
+              <div style="min-width:0;flex:1">
+                <div class="row-hint">Сейчас на экране</div>
+                <div class="row-label" id="now-label" style="font-size:18px">—</div>
+              </div>
+              <button class="btn small" data-key="mute" id="mute-btn"><svg><use href="#i-mute"/></svg>Без звука</button>
+            </div>
+          </div>
+          <div id="access-note" class="note hidden">
+            <svg><use href="#i-warn"/></svg>
+            <div>
+              <b>Управление в других приложениях выключено.</b><br>
+              Стрелки, OK и ввод текста работают в LockFlow-TV. Чтобы они работали в YouTube, браузере и других приложениях, включите на телевизоре «Веб-пульт LockFlow-TV» в Специальных возможностях.<br>
+              <button class="btn small primary" data-open="accessibility">Открыть настройку на ТВ</button>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Ввод текста</h2>
+            <form id="text-form" class="stack" style="gap:12px">
+              <textarea id="text-input" rows="2" placeholder="Например, поисковый запрос или пароль Wi-Fi"></textarea>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                <label class="row-hint" style="display:flex;align-items:center;gap:10px">
+                  <button type="button" class="switch" role="switch" aria-checked="false" id="text-replace" aria-label="Заменять текст"></button>
+                  Заменить текст в поле
+                </label>
+                <button class="btn primary" type="submit">Отправить на ТВ</button>
+              </div>
+            </form>
+          </div>
+          <div class="card">
+            <h2>Клавиатура</h2>
+            <div class="shortcuts">
+              <span><span class="kbd">←</span> <span class="kbd">↑</span> <span class="kbd">→</span> <span class="kbd">↓</span></span><span>Навигация</span>
+              <span><span class="kbd">Enter</span></span><span>OK</span>
+              <span><span class="kbd">Esc</span> <span class="kbd">⌫</span></span><span>Назад</span>
+              <span><span class="kbd">H</span></span><span>Домой</span>
+              <span><span class="kbd">M</span></span><span>Меню (действия с приложением)</span>
+              <span><span class="kbd">Пробел</span></span><span>Пауза / воспроизведение</span>
+              <span><span class="kbd">+</span> <span class="kbd">−</span> <span class="kbd">0</span></span><span>Громкость и без звука</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Трансляция экрана -->
+    <section data-page="cast" class="hidden">
+      <div class="page-head"><div><h1>Экран на ТВ</h1><p class="sub">Дублируйте экран компьютера или используйте телевизор как второй монитор</p></div></div>
+
+      <div id="cast-insecure" class="card hero hidden">
+        <svg class="hero-icon"><use href="#i-shield"/></svg>
+        <h2>Нужна защищённая страница</h2>
+        <p>Браузеры разрешают захват экрана только по HTTPS. Откройте защищённую версию пульта. Если браузер предупредит о сертификате, нажмите «Дополнительно» → «Перейти на сайт». Это ваш телевизор, а не чужой сайт.</p>
+        <a class="btn primary" id="cast-secure-link" style="height:46px;padding:0 26px;text-decoration:none">Открыть защищённую страницу</a>
+        <p style="margin-top:18px;font-size:13.5px">Чтобы предупреждения не было совсем, ниже можно установить сертификат телевизора.</p>
+      </div>
+
+      <div id="cast-unsupported" class="note hidden" style="margin-bottom:18px">
+        <svg><use href="#i-warn"/></svg>
+        <div><b>Этот браузер не умеет транслировать экран.</b><br>Откройте пульт в Google Chrome, Microsoft Edge или Яндекс Браузере.</div>
+      </div>
+
+      <div id="cast-main" class="cast-grid hidden">
+        <div class="stack">
+          <div class="cast-screen">
+            <video id="cast-preview" muted playsinline autoplay class="hidden"></video>
+            <div class="cast-idle" id="cast-idle"><svg><use href="#i-cast"/></svg><div>Предпросмотр появится здесь</div></div>
+            <div class="cast-live hidden" id="cast-live">
+              <span class="pill"><span class="rec"></span>На телевизоре</span>
+              <span class="pill" id="cast-stat"></span>
+              <span class="pill" id="cast-tv-stat"></span>
+            </div>
+          </div>
+          <button class="btn primary big-btn" id="cast-start"><svg><use href="#i-cast"/></svg>Начать трансляцию</button>
+          <button class="btn big-btn danger hidden" id="cast-stop">Остановить трансляцию</button>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <h2>Режим</h2>
+            <div class="mode-cards" id="cast-modes">
+              <button class="mode" data-mode="mirror" aria-pressed="true"><svg><use href="#i-mirror"/></svg><b>Дублировать</b><span>Весь экран или окно</span></button>
+              <button class="mode" data-mode="extend" aria-pressed="false"><svg><use href="#i-extend"/></svg><b>Расширить</b><span>ТВ как второй монитор</span></button>
+            </div>
+            <div id="cast-extend-help" class="hidden" style="margin-top:16px">
+              <ol class="steps">
+                <li>Установите бесплатный <a href="https://github.com/VirtualDrivers/Virtual-Display-Driver/releases" target="_blank" rel="noopener">Virtual Display Driver</a>. Он добавит в Windows виртуальный монитор.</li>
+                <li>В <b>Параметры → Система → Дисплей</b> выберите «Расширить эти экраны» и разрешение <b>1920 × 1080</b> для нового монитора.</li>
+                <li>Нажмите «Начать трансляцию» и в окне выбора укажите вкладку <b>«Весь экран» → Экран 2</b>.</li>
+              </ol>
+              <p class="row-hint" style="margin:12px 0 0">Окна и курсор переходят на телевизор так же, как на обычный второй монитор.</p>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Качество</h2>
+            <div class="qual" id="cast-quality"></div>
+            <div class="qual-tv" id="cast-caps"></div>
+            <div class="row-label" style="margin-top:18px">Буфер на телевизоре</div>
+            <div class="row-hint" id="cast-buffer-hint" style="margin-bottom:10px"></div>
+            <div class="qual buf" id="cast-buffer"></div>
+            <div class="row" style="margin-top:10px"><div><div class="row-label">Звук на телевизоре</div><div class="row-hint">В окне выбора отметьте «Поделиться системным звуком»</div></div><button class="switch" role="switch" id="cast-audio" aria-checked="true" aria-label="Звук"></button></div>
+            <div class="row"><div><div class="row-label">Журнал сбоев</div><div class="row-hint">Если трансляция прервалась с ошибкой — скачайте сразу после сбоя</div></div><a class="btn small" href="/api/crashlog" download="lockflow-crash.txt">Скачать</a></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="cast-cert" style="margin-top:18px">
+        <h2>Без предупреждения о сертификате</h2>
+        <ol class="steps">
+          <li><a href="/api/tls/ca.crt" download>Скачайте сертификат телевизора</a> и откройте файл.</li>
+          <li>Нажмите <b>«Установить сертификат»</b> → «Текущий пользователь» → «Поместить все сертификаты в следующее хранилище» → <b>«Доверенные корневые центры сертификации»</b> → «Готово».</li>
+          <li>Перезапустите браузер и откройте <b id="cast-https-url"></b>. Сертификат выпущен этим телевизором и действует только для него.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Приложения -->
+    <section data-page="apps" class="hidden">
+      <div class="page-head">
+        <div><h1>Приложения</h1><p class="sub">Нажмите, чтобы открыть на ТВ. Перетаскивайте плитки, чтобы изменить порядок</p></div>
+        <div class="apps-tools">
+          <input type="search" id="app-search" placeholder="Поиск" aria-label="Поиск приложений">
+          <button class="btn" id="apps-reset"><svg><use href="#i-reset"/></svg>По алфавиту</button>
+        </div>
+      </div>
+      <div class="apps-hero" id="apps-hero">
+        <div class="apps-hero-art" id="apps-hero-art"></div>
+        <div class="apps-hero-text">
+          <div style="min-width:0"><div class="apps-hero-title" id="apps-hero-title">—</div><div class="apps-hero-sub" id="apps-hero-sub">Наведите на приложение</div></div>
+          <button class="btn primary" id="apps-hero-open">Открыть на ТВ</button>
+        </div>
+      </div>
+      <div class="section-title"><h2>Избранное</h2><span id="dock-count"></span></div>
+      <div class="tiles dock" id="tiles-dock" data-section="favorites"></div>
+      <div class="section-title"><h2>Все приложения</h2><span id="grid-count"></span></div>
+      <div class="tiles" id="tiles-grid" data-section="order"></div>
+      <div id="hidden-wrap">
+        <div class="section-title"><h2>Скрытые</h2><span>Не видны на главном экране ТВ</span></div>
+        <div class="tiles" id="tiles-hidden" data-section="hidden"></div>
+      </div>
+    </section>
+
+    <!-- Установка -->
+    <section data-page="install" class="hidden">
+      <div class="page-head"><div><h1>Установка</h1><p class="sub">Устанавливайте приложения на телевизор без флешки</p></div></div>
+      <div class="stack">
+        <div class="card" id="update-card">
+          <div class="upd-head">
+            <div style="display:flex;gap:14px;align-items:center">
+              <div class="upd-logo"><svg><use href="#i-reset"/></svg></div>
+              <div><h2 style="margin:0">Обновление LockFlow-TV</h2><div class="row-hint">Установлена версия <b id="upd-current">—</b></div></div>
+            </div>
+            <button class="btn primary" id="upd-pick"><svg><use href="#i-down"/></svg>Выбрать файл обновления</button>
+          </div>
+          <input type="file" id="upd-input" accept=".apk,application/vnd.android.package-archive" hidden>
+          <div id="upd-body" class="hidden" style="margin-top:18px">
+            <div class="upd-versions">
+              <div><div class="row-hint">Сейчас</div><b id="upd-from">—</b></div>
+              <svg><use href="#i-up"/></svg>
+              <div><div class="row-hint">Будет</div><b id="upd-to">…</b></div>
+            </div>
+            <div class="progress" id="upd-progress"><div></div></div>
+            <div class="upd-status" id="upd-status" role="status"></div>
+            <div id="upd-actions" class="hidden" style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+              <button class="btn primary" id="upd-confirm">Обновить на телевизоре</button>
+              <button class="btn" id="upd-cancel">Отмена</button>
+            </div>
+            <div id="upd-remote" class="hidden" style="margin-top:16px">
+              <div class="row-hint" style="margin-bottom:8px">Пульт для окна установки на ТВ</div>
+              <div class="mini-remote">
+                <button class="btn" data-key="left" aria-label="Влево">←</button>
+                <button class="btn" data-key="up" aria-label="Вверх">↑</button>
+                <button class="btn" data-key="down" aria-label="Вниз">↓</button>
+                <button class="btn" data-key="right" aria-label="Вправо">→</button>
+                <button class="btn primary" data-key="ok">OK</button>
+                <button class="btn" data-key="back">Назад</button>
+              </div>
+              <div class="row-hint" style="margin-top:8px">Кнопки работают в окне установки, если на ТВ включён «Веб-пульт LockFlow-TV» в Специальных возможностях. Иначе нажмите на пульте телевизора.</div>
+            </div>
+          </div>
+        </div>
+        <div id="unknown-note" class="note hidden">
+          <svg><use href="#i-warn"/></svg>
+          <div><b>Установка из неизвестных источников выключена.</b><br>Телевизор попросит включить её при первой установке.
+            <br><button class="btn small primary" data-open="security">Открыть настройку на ТВ</button></div>
+        </div>
+        <label class="drop" id="drop" tabindex="0">
+          <svg><use href="#i-down"/></svg>
+          <h2>Перетащите APK-файл сюда</h2>
+          <div class="muted">или нажмите, чтобы выбрать на компьютере</div>
+          <input type="file" id="apk-input" accept=".apk,application/vnd.android.package-archive" hidden>
+        </label>
+        <div class="card hidden" id="uploads-card"><h2>Загрузки</h2><div id="uploads"></div></div>
+        <div class="card">
+          <h2>Как это работает</h2>
+          <div class="muted">Файл загружается на телевизор по сети, затем на экране ТВ появляется окно установки Android. Подтвердите установку пультом. Новое приложение сразу появится в конце списка.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Телевизор -->
+    <section data-page="tv" class="hidden">
+      <div class="page-head"><div><h1>Телевизор</h1><p class="sub">Звук, экран, сеть и системные настройки</p></div></div>
+      <div class="cols2">
+        <div class="card">
+          <h2>Звук и экран</h2>
+          <div class="row" style="display:block">
+            <div class="row-label" style="margin-bottom:6px">Громкость</div>
+            <div class="slider"><button id="vol-mute" aria-label="Без звука"><svg><use href="#i-mute"/></svg></button><input type="range" id="vol" min="0" max="15" aria-label="Громкость"><span class="slider-val" id="vol-val"></span></div>
+          </div>
+          <div class="row" style="display:block">
+            <div class="row-label" style="margin-bottom:6px">Яркость</div>
+            <div class="slider"><svg><use href="#i-sun"/></svg><input type="range" id="bright" min="0" max="100" step="5" aria-label="Яркость"><span class="slider-val" id="bright-val"></span></div>
+            <div class="row-hint">На некоторых телевизорах подсветка панели управляется только из меню ТВ</div>
+          </div>
+          <div class="row" style="display:block">
+            <div class="row-label" style="margin-bottom:8px">Отключать экран через</div>
+            <div class="seg" id="timeout-seg"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Сеть</h2>
+          <div class="row"><div><div class="row-label">Wi-Fi</div><div class="row-hint" id="wifi-hint"></div></div><button class="switch" role="switch" id="wifi-switch" aria-label="Wi-Fi"></button></div>
+          <div class="row"><div class="row-label">IP-адрес</div><div class="row-value" id="ip"></div></div>
+          <div class="row" id="bt-row"><div class="row-label">Bluetooth</div><button class="switch" role="switch" id="bt-switch" aria-label="Bluetooth"></button></div>
+          <div class="row"><div class="row-label">Адрес пульта</div><div class="row-value" id="url"></div></div>
+        </div>
+        <div class="card" style="grid-column:1/-1">
+          <h2>Специальные возможности</h2>
+          <div class="row"><div><div class="row-label">Фильтр синего света</div><div class="row-hint">Тёплый оттенок поверх всех приложений — как «Ночная подсветка» в Android 7</div></div><button class="switch" role="switch" data-cfg="filter_enabled" aria-label="Фильтр синего света"></button></div>
+          <div class="row" style="display:block"><div class="row-label" style="margin-bottom:6px">Теплота</div>
+            <div class="slider"><svg><use href="#i-sun"/></svg><input type="range" id="f-warm" min="0" max="100" step="5" aria-label="Теплота"><span class="slider-val" id="f-warm-val"></span></div></div>
+          <div class="row" style="display:block"><div class="row-label" style="margin-bottom:6px">Затемнение</div>
+            <div class="slider"><svg><use href="#i-sun"/></svg><input type="range" id="f-dim" min="0" max="90" step="5" aria-label="Затемнение"><span class="slider-val" id="f-dim-val"></span></div>
+            <div class="row-hint">Темнее минимальной яркости — для просмотра в темноте, как «Сверхтёмный режим» в Android 12</div></div>
+          <div class="row"><div><div class="row-label">По расписанию</div><div class="row-hint">Фильтр включается и выключается сам</div></div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input type="time" id="f-from" style="width:auto"><span class="muted">—</span><input type="time" id="f-to" style="width:auto"><button class="switch" role="switch" data-cfg="filter_schedule" aria-label="По расписанию"></button></div></div>
+          <div class="row"><div><div class="row-label">Режим мыши</div><div class="row-hint">Курсор для приложений под сенсорный экран. На ТВ: стрелки — курсор, OK — нажатие, CH± — прокрутка, Menu — выход. Здесь: «Пульт» → «Мышь»</div></div>
+            <button class="btn small" id="mouse-tv">Включить</button></div>
+        </div>
+        <div class="card" style="grid-column:1/-1" id="adb-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+            <div style="max-width:720px"><h2 style="margin:0">Расширенный доступ</h2>
+              <div class="row-hint" style="margin-top:4px">Возможности, закрытые для обычных приложений: тихая установка APK, снимки экрана любых приложений, принудительная остановка, клавиатура и мышь с ПК во всех приложениях. Работает через отладку (ADB) самого телевизора, без root.</div></div>
+            <button class="btn primary hidden" id="adb-enable">Включить</button>
+          </div>
+          <div id="adb-state" style="margin-top:14px"></div>
+          <div id="adb-pair" class="hidden" style="margin-top:10px">
+            <div class="row" style="display:block">
+              <div class="row-label">Подключение по коду (Android 11+)</div>
+              <ol class="row-hint" style="margin:6px 0 12px;padding-left:20px;line-height:1.6">
+                <li>На ТВ: Настройки → Об устройстве → 7 раз нажмите «Сборка» — появится «Для разработчиков».</li>
+                <li>«Для разработчиков» → включите «Отладка по USB» и «Беспроводная отладка» (ТВ должен быть подключён к Wi-Fi). На вопрос о сети отметьте «Всегда разрешать в этой сети» — тогда после перезагрузки LockFlow-TV включит отладку сам.</li>
+                <li>«Беспроводная отладка» → «Подключить устройство с помощью кода». Не закрывайте окно с кодом.</li>
+                <li>Введите здесь 6 цифр с экрана ТВ.</li>
+              </ol>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                <input type="text" id="adb-code" inputmode="numeric" maxlength="6" placeholder="Код, 6 цифр" style="width:160px;letter-spacing:.2em;font-variant-numeric:tabular-nums" autocomplete="off">
+                <input type="text" id="adb-port" inputmode="numeric" maxlength="5" placeholder="Порт (если не найдётся)" style="width:220px" autocomplete="off">
+                <button class="btn primary" id="adb-pair-btn">Подключить</button>
+              </div>
+              <div class="row-hint" style="margin-top:8px">Порт обычно находится сам. Если нет — он указан в том же окне после двоеточия (например, 192.168.1.5:<b>37215</b>). Сопряжение нужно один раз: дальше LockFlow-TV сам включает беспроводную отладку после перезагрузки.</div>
+            </div>
+          </div>
+          <div id="adb-flags" class="hidden" style="margin-top:6px">
+            <div class="row"><div><div class="row-label">Анимации системы</div><div class="row-hint">Быстрые или выключенные заметно ускоряют слабые ТВ. Иногда применяется после перезагрузки</div></div><div class="seg" id="adb-anim"></div></div>
+            <div class="row"><div><div class="row-label">Не выключать экран</div><div class="row-hint">Экран не гаснет сам, пока телевизор включён</div></div><button class="switch" role="switch" data-flag="stay_awake" aria-label="Не выключать экран"></button></div>
+            <div class="row"><div><div class="row-label">Неизвестные источники</div><div class="row-hint">Разрешить установку APK не из магазина</div></div><button class="switch" role="switch" data-flag="unknown_sources" aria-label="Неизвестные источники"></button></div>
+            <div class="row"><div><div class="row-label">Меню «Для разработчиков»</div><div class="row-hint">Показать скрытый раздел в системных настройках</div></div><button class="switch" role="switch" data-flag="developer" aria-label="Меню разработчика"></button></div>
+          </div>
+        </div>
+        <div class="card" style="grid-column:1/-1">
+          <h2>Скрыто производителем</h2>
+          <div class="row-hint" style="margin:-6px 0 14px">Разделы Android, которые есть в прошивке, но убраны из меню телевизора</div>
+          <div class="shortcuts-grid" id="hidden-screens"><div class="muted">Загрузка…</div></div>
+          <details style="margin-top:14px"><summary class="row-hint" style="cursor:pointer" id="all-screens-title">Все экраны системных настроек</summary>
+            <div class="shortcuts-grid" id="all-screens" style="margin-top:12px"></div></details>
+        </div>
+        <div class="card" style="grid-column:1/-1">
+          <h2>Google и root</h2>
+          <div id="google-state" class="grid2" style="gap:0 32px"></div>
+          <div class="row-hint" id="google-hint" style="margin-top:10px"></div>
+        </div>
+        <div class="card" style="grid-column:1/-1">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <div><h2 style="margin:0">Снимок экрана</h2><div class="row-hint">Что сейчас показывает LockFlow-TV — удобно, чтобы прислать разработчику при ошибке</div></div>
+            <div style="display:flex;gap:8px"><button class="btn" id="shot-take">Сделать снимок</button><a class="btn hidden" id="shot-save" download="lockflow-screen.jpg">Сохранить</a></div>
+          </div>
+          <img class="screen-shot hidden" id="shot-img" alt="Снимок экрана телевизора">
+        </div>
+        <div class="card" style="grid-column:1/-1">
+          <h2>Открыть на телевизоре</h2>
+          <div class="shortcuts-grid" id="screens"></div>
+        </div>
+        <div class="card" style="grid-column:1/-1">
+          <div style="display:flex;justify-content:space-between;align-items:center"><h2>Об устройстве</h2><button class="btn small" id="info-refresh">Обновить</button></div>
+          <div id="info" class="grid2" style="gap:0 32px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Оформление -->
+    <section data-page="look" class="hidden">
+      <div class="page-head"><div><h1>Оформление</h1><p class="sub">Изменения сразу появляются на телевизоре</p></div></div>
+      <div class="look">
+        <div class="tv-frame"><div class="tv" id="tv-preview"></div></div>
+        <div class="stack">
+          <div class="card">
+            <h2>Обои</h2>
+            <div class="swatches" id="swatches"></div>
+            <input type="file" id="wp-input" accept="image/jpeg,image/png,image/webp" hidden>
+          </div>
+          <div class="card">
+            <h2>Акцентный цвет</h2>
+            <div class="colors" id="colors"></div>
+          </div>
+          <div class="card">
+            <h2>Главный экран</h2>
+            <div class="row"><div class="row-label">Плиток в ряду</div><div class="seg" id="cols-seg"></div></div>
+            <div class="row"><div class="row-label">Подписи</div><div class="seg" id="labels-seg"></div></div>
+            <div class="row"><div><div class="row-label">Витрина</div><div class="row-hint">Выбранное приложение крупно на весь экран, как в tvOS</div></div><button class="switch" role="switch" id="shelf-switch" aria-label="Витрина"></button></div>
+            <div class="row"><div class="row-label">24-часовой формат</div><button class="switch" role="switch" id="clock-switch" aria-label="24-часовой формат"></button></div>
+            <div class="row" style="display:block"><div class="row-label" style="margin-bottom:8px">Название телевизора</div><input type="text" id="tv-name" maxlength="40"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Устройства -->
+    <section data-page="devices" class="hidden">
+      <div class="page-head"><div><h1>Устройства</h1><p class="sub">Компьютеры и телефоны, которым разрешено управлять телевизором</p></div></div>
+      <div class="stack">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <div><h2 style="margin:0">Доверенные устройства</h2><div class="row-hint">Только они могут управлять телевизором</div></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn primary" id="pairing-open"><svg><use href="#i-plus"/></svg>Подключить новое устройство</button>
+              <button class="btn danger" id="revoke-others">Отключить все остальные</button>
+            </div>
+          </div>
+          <div id="pairing-live" class="window-live hidden"><span class="dot"></span><span id="pairing-live-text"></span><button class="btn small" id="pairing-close" style="margin-left:auto">Закрыть</button></div>
+          <div id="devices" style="margin-top:8px"></div>
+        </div>
+        <div class="card">
+          <h2>Как защищён доступ</h2>
+          <ul class="steps" style="list-style:disc">
+            <li>Новое устройство подключается, только когда владелец открыл окно подключения: на телевизоре или здесь. Окно действует 3 минуты и пускает одно устройство.</li>
+            <li>Нужен 6-значный код с экрана ТВ, 3 попытки на код. После трёх неверных кодов подключение закрывается на 10 минут.</li>
+            <li>Запросы принимаются только из домашней сети и только со страниц самого телевизора.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center"><h2>Журнал безопасности</h2><button class="btn small" id="security-refresh">Обновить</button></div>
+          <div id="security-log"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="nav-tab"></nav>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+
+const PAGES = [
+  {id: "remote", name: "Пульт", icon: "i-remote"},
+  {id: "cast", name: "Экран", icon: "i-cast"},
+  {id: "apps", name: "Приложения", icon: "i-apps"},
+  {id: "install", name: "Установка", icon: "i-down"},
+  {id: "tv", name: "Телевизор", icon: "i-sliders"},
+  {id: "look", name: "Оформление", icon: "i-paint"},
+  {id: "devices", name: "Устройства", icon: "i-devices"},
+];
+const SCREENS = [
+  ["settings", "Все настройки", "i-gear"], ["wifi", "Wi-Fi", "i-wifi"], ["display", "Экран", "i-tv"],
+  ["sound", "Звук", "i-vol"], ["bluetooth", "Bluetooth", "i-bt"], ["date", "Дата и время", "i-clock"],
+  ["language", "Язык", "i-lang"], ["input", "Клавиатура", "i-keyboard"], ["storage", "Память", "i-disk"],
+  ["apps", "Приложения", "i-apps"], ["security", "Безопасность", "i-lock"], ["accessibility", "Спец. возможности", "i-access"],
+  ["developer", "Для разработчиков", "i-code"], ["reset", "Сброс", "i-reset"], ["about", "О телевизоре", "i-info"],
+];
+const TIMEOUTS = [[300000, "5 мин"], [900000, "15 мин"], [1800000, "30 мин"], [3600000, "1 ч"], [14400000, "4 ч"], [2147483647, "Никогда"]];
+
+const S = {page: "remote", state: null, meta: null, layout: null, info: null, online: true, editing: new Set(), accessWarned: false};
+
+// ---------- сеть ----------
+class ApiError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
+async function api(path, body, method) {
+  const opts = {method: method || (body === undefined ? "GET" : "POST"), credentials: "same-origin", headers: {}};
+  if (body !== undefined) {
+    if (body instanceof Blob) { opts.body = body; }
+    else { opts.body = JSON.stringify(body); opts.headers["Content-Type"] = "application/json"; }
+  }
+  let res;
+  try { res = await fetch(path, opts); }
+  catch { setOnline(false); throw new ApiError("Нет связи с телевизором", 0); }
+  let data = {};
+  try { data = await res.json(); } catch {}
+  if (res.status === 401) {
+    fetch("/api/status").then(r => r.json()).then(showPair).catch(() => showPair());
+    throw new ApiError(data.error || "Нужно подключиться", 401);
+  }
+  setOnline(true);
+  if (!res.ok || data.error) throw new ApiError(data.error || `Ошибка ${res.status}`, res.status);
+  return data;
+}
+const post = (path, body) => api(path, body ?? {}).catch(e => { if (e.status !== 401) toast(e.message, true); throw e; });
+
+function setOnline(on) {
+  if (S.online === on) return;
+  S.online = on;
+  $("#dot").classList.toggle("off", !on);
+  $("#status-text").textContent = on ? "На связи" : "Нет связи";
+}
+
+// ---------- уведомления и диалоги ----------
+let toastTimer;
+function toast(msg, err) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.toggle("err", !!err);
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), err ? 4200 : 2400);
+}
+function confirmBox(title, text, okText = "Продолжить", danger = false) {
+  return new Promise(resolve => {
+    const bg = document.createElement("div");
+    bg.className = "modal-bg";
+    bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><h2>${esc(title)}</h2><p>${esc(text)}</p>
+      <div class="modal-btns"><button class="btn" data-a="0">Отмена</button><button class="btn ${danger ? "danger" : "primary"}" data-a="1">${esc(okText)}</button></div></div>`;
+    const done = v => { bg.remove(); document.removeEventListener("keydown", onKey, true); resolve(v); };
+    const onKey = e => { if (e.key === "Escape") { e.stopPropagation(); done(false); } };
+    bg.addEventListener("click", e => { if (e.target === bg) done(false); const a = e.target.closest("[data-a]"); if (a) done(a.dataset.a === "1"); });
+    document.addEventListener("keydown", onKey, true);
+    document.body.append(bg);
+    $("[data-a='1']", bg).focus();
+  });
+}
+
+// ---------- сопряжение ----------
+function deviceName() {
+  const ua = navigator.userAgent;
+  const os = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android"
+    : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "Устройство";
+  const br = /YaBrowser/.test(ua) ? "Яндекс Браузер" : /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera"
+    : /Firefox/.test(ua) ? "Firefox" : /Chrome/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "";
+  return br ? `${os} · ${br}` : os;
+}
+function showPair(status) {
+  $("#app").classList.add("hidden");
+  $("#pair").classList.remove("hidden");
+  if (!$("#pair-name").value) $("#pair-name").value = deviceName();
+  if (status && !status.pairing_open) showPairClosed(status.locked_for);
+}
+function showPairClosed(lockedFor) {
+  $("#pair-step1").classList.add("hidden");
+  $("#pair-step2").classList.add("hidden");
+  $("#pair-closed").classList.remove("hidden");
+  $("#pair-step1-text").classList.add("hidden");
+  $("#pair-closed-title").textContent = lockedFor
+    ? `Слишком много неверных кодов. Подключение закрыто ещё на ${Math.ceil(lockedFor / 60)} мин.`
+    : "Подключение новых устройств закрыто";
+}
+$("#pair-retry").onclick = async () => {
+  try {
+    const st = await api("/api/status");
+    if (st.authorized) return boot();
+    if (!st.pairing_open) { showPairClosed(st.locked_for); toast("Окно подключения пока закрыто", true); return; }
+    $("#pair-closed").classList.add("hidden");
+    $("#pair-step1-text").classList.remove("hidden");
+    pairStart();
+  } catch {}
+};
+const codeInputs = $$("#code input");
+codeInputs.forEach((inp, i) => {
+  inp.addEventListener("input", () => {
+    inp.value = inp.value.replace(/\D/g, "").slice(-1);
+    $("#pair-err").textContent = "";
+    if (inp.value && i < codeInputs.length - 1) codeInputs[i + 1].focus();
+    if (codeInputs.every(x => x.value)) $("#pair-form").requestSubmit();
+  });
+  inp.addEventListener("keydown", e => { if (e.key === "Backspace" && !inp.value && i > 0) codeInputs[i - 1].focus(); });
+  inp.addEventListener("focus", () => inp.select());
+  inp.addEventListener("paste", e => {
+    const n = codeInputs.length;
+    const digits = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, n);
+    if (!digits) return;
+    e.preventDefault();
+    codeInputs.forEach((x, j) => x.value = digits[j] || "");
+    (codeInputs[digits.length] || codeInputs[n - 1]).focus();
+    if (digits.length === n) $("#pair-form").requestSubmit();
+  });
+});
+async function pairStart() {
+  try {
+    const res = await fetch("/api/pair/start", {method: "POST", credentials: "same-origin"});
+    const r = await res.json().catch(() => ({}));
+    if (r.reason === "closed" || r.reason === "locked") {
+      const st = await api("/api/status").catch(() => ({}));
+      return showPairClosed(st.locked_for);
+    }
+    if (!res.ok || r.error) throw new Error(r.error || `Ошибка ${res.status}`);
+    $("#pair-step1").classList.add("hidden");
+    $("#pair-step1-text").textContent = "Введите код, который появился на экране телевизора.";
+    $("#pair-step2").classList.remove("hidden");
+    codeInputs.forEach(x => x.value = "");
+    codeInputs[0].focus();
+  } catch (e) { $("#pair-err").textContent = e.message; toast(e.message, true); }
+}
+$("#pair-start").onclick = pairStart;
+$("#pair-again").onclick = pairStart;
+$("#pair-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const code = codeInputs.map(x => x.value).join("");
+  if (code.length < codeInputs.length) return;
+  try {
+    await api("/api/pair/finish", {code, name: $("#pair-name").value});
+    $("#pair").classList.add("hidden");
+    boot();
+  } catch (err) {
+    $("#pair-err").textContent = err.message;
+    const c = $("#code");
+    c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake");
+    codeInputs.forEach(x => x.value = "");
+    codeInputs[0].focus();
+    if (err.status === 410 || err.status === 429) {
+      $("#pair-step2").classList.add("hidden");
+      const st = await api("/api/status").catch(() => ({}));
+      if (st.pairing_open) $("#pair-step1").classList.remove("hidden"); else showPairClosed(st.locked_for);
+    }
+  }
+});
+
+// ---------- навигация ----------
+function buildNav() {
+  const html = PAGES.map(p => `<button class="nav-item" data-go="${p.id}"><svg><use href="#${p.icon}"/></svg><span>${p.name}</span></button>`).join("");
+  $("#nav-side").innerHTML = html;
+  $("#nav-tab").innerHTML = html;
+  document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(b.dataset.go); });
+}
+function go(page) {
+  if (!PAGES.some(p => p.id === page)) page = "remote";
+  S.page = page;
+  $$("main > section").forEach(s => s.classList.toggle("hidden", s.dataset.page !== page));
+  $$("[data-go]").forEach(b => b.classList.toggle("active", b.dataset.go === page));
+  if (location.hash !== "#" + page) history.replaceState(null, "", "#" + page);
+  if (page === "apps" || page === "look") loadApps();
+  if (page === "tv") { loadInfo(); loadAdb(); loadScreens(); }
+  if (page === "devices") loadDevices();
+  if (page === "cast") renderCast();
+  window.scrollTo(0, 0);
+}
+
+// ---------- состояние ----------
+async function refresh() {
+  try {
+    S.state = await api("/api/state");
+    render();
+  } catch {}
+}
+function render() {
+  const st = S.state;
+  if (!st) return;
+  const cfg = st.config, tv = st.tv || {};
+  document.documentElement.style.setProperty("--accent", cfg.accent);
+  if (S.meta) {
+    const bg = wallpaperCss(cfg);
+    if (S.bgCss !== bg) { S.bgCss = bg; $("#backdrop").style.background = bg; }
+  }
+  $$("[data-tv-name]").forEach(el => el.textContent = cfg.tv_name);
+  document.title = `${cfg.tv_name} · LockFlow-TV`;
+  $("#side-foot").textContent = `LockFlow-TV ${S.meta?.version || ""}` + (tv.url ? ` · ${tv.url.replace("http://", "")}` : "");
+  $("#upd-current").textContent = S.meta?.version || "—";
+  renderRemote(tv);
+  renderTv(tv);
+  renderLook(cfg);
+  renderAccess(cfg);
+  $("#unknown-note").classList.toggle("hidden", tv.unknown_sources !== false);
+}
+function setSwitch(el, on, disabled) {
+  el.setAttribute("aria-checked", on ? "true" : "false");
+  el.disabled = !!disabled;
+}
+function setRange(el, value, max) {
+  if (S.editing.has(el.id)) return;
+  if (max !== undefined) el.max = max;
+  el.value = value;
+  paintRange(el);
+}
+function paintRange(el) {
+  const p = (el.value - el.min) / ((el.max - el.min) || 1) * 100;
+  el.style.setProperty("--p", p + "%");
+}
+
+// ---------- пульт ----------
+const pad = $("#pad");
+function flash(key) {
+  const cls = {up: "flash-up", down: "flash-down", left: "flash-left", right: "flash-right", ok: "flash-ok"}[key];
+  if (cls) { pad.classList.add(cls); setTimeout(() => pad.classList.remove(cls), 160); }
+  const btn = $(`.rbtn[data-key="${key}"]`);
+  if (btn) { btn.classList.add("flash"); setTimeout(() => btn.classList.remove("flash"), 160); }
+}
+async function sendKey(key) {
+  flash(key);
+  try { await api("/api/key", {key}); }
+  catch (e) {
+    if (e.status === 401) return;
+    const isAccess = /Специальных возможност/.test(e.message);
+    if (isAccess) {
+      $("#access-note").classList.remove("hidden");
+      if (S.accessWarned) return;
+      S.accessWarned = true;
+    }
+    toast(e.message, true);
+  }
+}
+document.addEventListener("click", e => {
+  const k = e.target.closest("[data-key]");
+  if (k && !k.closest(".pad")) { sendKey(k.dataset.key); return; }
+  const o = e.target.closest("[data-open]");
+  if (o) post("/api/open", {screen: o.dataset.open}).then(() => toast("Открыто на телевизоре")).catch(() => {});
+});
+
+// Режим мыши: круг становится тачпадом, на ТВ появляется курсор
+S.mouse = false;
+const mouseQueue = {dx: 0, dy: 0, timer: null};
+function mouseSend(action, extra = {}) { return api("/api/mouse", {action, ...extra}).catch(e => { if (e.status !== 401) toast(e.message, true); }); }
+function mouseMove(dx, dy) {
+  mouseQueue.dx += dx; mouseQueue.dy += dy;
+  if (mouseQueue.timer) return;
+  mouseQueue.timer = setTimeout(() => {
+    const {dx, dy} = mouseQueue;
+    mouseQueue.dx = 0; mouseQueue.dy = 0; mouseQueue.timer = null;
+    if (Math.round(dx) || Math.round(dy)) mouseSend("move", {dx: Math.round(dx), dy: Math.round(dy)});
+  }, 40);
+}
+function setMouse(on, notifyTv = true) {
+  S.mouse = on;
+  pad.classList.toggle("mouse", on);
+  $("#pad-hint").textContent = on
+    ? (matchMedia("(pointer: fine)").matches
+      ? "Щёлкните по тачпаду — мышь управляет курсором ТВ: левая кнопка — нажатие, правая — «Назад», колесо — прокрутка, Esc — отпустить"
+      : "Ведите пальцем — курсор · коснитесь — нажатие")
+    : "Проведите по кругу, чтобы перемещаться · коснитесь центра для OK";
+  seg($("#pad-mode"), [["keys", "Кнопки"], ["mouse", "Мышь"]], on ? "mouse" : "keys", v => setMouse(v === "mouse"));
+  if (!on && document.pointerLockElement === pad) document.exitPointerLock();
+  if (notifyTv) mouseSend(on ? "on" : "off");
+}
+// Захват мыши ПК: движения без зажатой кнопки, как в играх
+const padLocked = () => document.pointerLockElement === pad;
+document.addEventListener("pointerlockchange", () => pad.classList.toggle("locked", padLocked()));
+document.addEventListener("mousemove", e => {
+  if (!padLocked()) return;
+  const k = 1.6 + Math.min(2.4, Math.hypot(e.movementX, e.movementY) / 15);
+  mouseMove(e.movementX * k, e.movementY * k);
+});
+pad.addEventListener("mousedown", e => {
+  if (!padLocked()) return;
+  e.preventDefault();
+  if (e.button === 0) { flash("ok"); mouseSend("click"); }
+  else if (e.button === 2) sendKey("back");
+});
+pad.addEventListener("contextmenu", e => { if (S.mouse) e.preventDefault(); });
+setMouse(false, false);
+let wheelAt = 0;
+pad.addEventListener("wheel", e => {
+  if (!S.mouse) return;
+  e.preventDefault();
+  const now = Date.now();
+  if (now - wheelAt < 350) return;
+  wheelAt = now;
+  mouseSend("scroll", {dy: e.deltaY > 0 ? 1 : -1});
+}, {passive: false});
+
+// Свайпы по кругу как на сенсорной панели пульта Apple TV
+(() => {
+  let start = null, moved = 0, last = null, sent = false, pressed = "ok", startAt = 0;
+  const STEP = 56;
+  pad.addEventListener("pointerdown", e => {
+    if (S.mouse && e.pointerType === "mouse") {
+      // Мышь ПК: первый щелчок захватывает её, дальше — события mousemove/mousedown
+      if (!padLocked() && e.button === 0) pad.requestPointerLock?.();
+      return;
+    }
+    startAt = Date.now();
+    start = {x: e.clientX, y: e.clientY}; last = {...start}; moved = 0; sent = false;
+    pressed = e.target.closest("[data-key]")?.dataset.key || "ok";
+    pad.setPointerCapture(e.pointerId);
+  });
+  pad.addEventListener("pointermove", e => {
+    if (!start) return;
+    const dx = e.clientX - last.x, dy = e.clientY - last.y;
+    moved = Math.max(moved, Math.hypot(e.clientX - start.x, e.clientY - start.y));
+    if (S.mouse) {
+      // Ускорение как у тачпада ноутбука: быстрые движения — дальше
+      const k = 2.2 + Math.min(3, Math.hypot(dx, dy) / 12);
+      mouseMove(dx * k, dy * k);
+      last = {x: e.clientX, y: e.clientY};
+      return;
+    }
+    if (Math.abs(dx) >= STEP || Math.abs(dy) >= STEP) {
+      sendKey(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+      last = {x: e.clientX, y: e.clientY}; sent = true;
+    }
+  });
+  const end = e => {
+    if (!start) return;
+    if (S.mouse) {
+      if (moved < 8 && Date.now() - startAt < 400) { flash("ok"); mouseSend("click"); }
+      start = null;
+      return;
+    }
+    if (!sent && moved < 12) {
+      sendKey(pressed);
+    } else if (!sent) {
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > 24) sendKey(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+    }
+    start = null;
+  };
+  pad.addEventListener("pointerup", end);
+  pad.addEventListener("pointercancel", () => start = null);
+})();
+
+document.addEventListener("keydown", e => {
+  if (S.page !== "remote" || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.closest("input, textarea, select, [contenteditable]")) return;
+  const map = {ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Enter: "ok", Escape: "back", Backspace: "back",
+    h: "home", "р": "home", m: "menu", "ь": "menu", " ": "playpause", "+": "volup", "=": "volup", "-": "voldown", "0": "mute"};
+  const key = map[e.key] || map[e.key.toLowerCase()];
+  if (!key) return;
+  e.preventDefault();
+  if (S.mouse && padLocked() && key === "back" && e.key === "Escape") return;
+  if (S.mouse && ["up", "down", "left", "right", "ok"].includes(key)) {
+    const step = e.repeat ? 70 : 35;
+    if (key === "ok") mouseSend("click");
+    else mouseMove(key === "left" ? -step : key === "right" ? step : 0, key === "up" ? -step : key === "down" ? step : 0);
+    return;
+  }
+  if (!e.repeat || ["up", "down", "left", "right", "volup", "voldown"].includes(key)) sendKey(key);
+});
+
+function renderRemote(tv) {
+  const fg = tv.foreground;
+  $("#now-label").textContent = fg ? fg.label : "—";
+  const icon = $("#now-icon");
+  const app = fg && S.layout ? allApps().find(a => a.pkg === fg.pkg) : null;
+  icon.innerHTML = app ? `<img src="${esc(app.icon)}" alt="">` : `<svg width="26" height="26" style="color:var(--accent)"><use href="#i-tv"/></svg>`;
+  if (app) icon.style.background = app.color; else icon.style.background = "";
+  $("#mute-btn").lastChild.textContent = tv.muted ? "Включить звук" : "Без звука";
+  if (tv.accessibility) $("#access-note").classList.add("hidden");
+}
+$("#text-replace").onclick = e => setSwitch(e.currentTarget, e.currentTarget.getAttribute("aria-checked") !== "true");
+$("#text-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const text = $("#text-input").value;
+  if (!text) return;
+  try {
+    await post("/api/text", {text, replace: $("#text-replace").getAttribute("aria-checked") === "true"});
+    $("#text-input").value = "";
+    toast("Текст отправлен");
+  } catch (err) { if (/Специальных возможност/.test(err.message)) $("#access-note").classList.remove("hidden"); }
+});
+$("#text-input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#text-form").requestSubmit(); } });
+
+// ---------- приложения ----------
+function allApps() { const l = S.layout; return l ? [...l.dock, ...l.grid, ...l.hidden] : []; }
+async function loadApps() {
+  try { S.layout = await api("/api/apps"); renderApps(); renderLook(S.state?.config); } catch {}
+}
+function tileHtml(a, section) {
+  const letter = esc((a.label || "?").trim().charAt(0).toUpperCase());
+  return `<div class="tile${section === "hidden" ? " hidden-app" : ""}" draggable="true" data-id="${esc(a.id)}" data-section="${section}" title="${esc(a.label)}">
+    <div class="tile-card" style="background:linear-gradient(180deg, ${esc(shade(a.color, 1.15))}, ${esc(shade(a.color, .82))})">
+      <img src="${esc(a.icon)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'tile-letter',textContent:'${letter}'}))">
+    </div>
+    <button class="tile-more" aria-label="Действия"><svg width="16" height="16"><use href="#i-more"/></svg></button>
+    <div class="tile-name">${esc(a.label)}</div>
+  </div>`;
+}
+function renderApps() {
+  const l = S.layout;
+  if (!l) return;
+  const q = $("#app-search").value.trim().toLowerCase();
+  const match = a => !q || a.label.toLowerCase().includes(q) || (a.pkg || "").toLowerCase().includes(q);
+  const fill = (el, list, section, emptyText) => {
+    const items = list.filter(match);
+    el.innerHTML = items.length ? items.map(a => tileHtml(a, section)).join("") : `<div class="empty" style="grid-column:1/-1">${emptyText}</div>`;
+  };
+  fill($("#tiles-dock"), l.dock, "favorites", q ? "Ничего не найдено" : "Перетащите сюда приложения, которые открываете чаще всего");
+  fill($("#tiles-grid"), l.grid, "order", "Ничего не найдено");
+  fill($("#tiles-hidden"), l.hidden, "hidden", "");
+  $("#hidden-wrap").classList.toggle("hidden", !l.hidden.length);
+  $("#dock-count").textContent = `${l.dock.length} из ${l.columns} · верхний ряд на ТВ`;
+  if (!heroId || !findApp(heroId)) showHero(l.dock[0] || l.grid[0]);
+  $("#grid-count").textContent = `${l.grid.length}`;
+}
+$("#app-search").addEventListener("input", renderApps);
+$("#apps-reset").onclick = async () => {
+  if (!await confirmBox("Упорядочить по алфавиту?", "Порядок в «Все приложения» сбросится. Избранное не изменится.", "Упорядочить")) return;
+  S.layout = await post("/api/layout", {op: "reset"});
+  renderApps();
+  toast("Готово");
+};
+const findApp = id => allApps().find(a => a.id === id);
+let heroId = null;
+const artCss = (a, pos = "72% 45%", size = "55%") =>
+  `url('${a.icon}') ${pos} / ${size} no-repeat, linear-gradient(135deg, ${shade(a.color, 1.25)}, ${shade(a.color, .35)})`;
+/** Витрина как на ТВ: крупное название и размытая иконка приложения под курсором. */
+function showHero(a) {
+  if (!a || heroId === a.id) return;
+  heroId = a.id;
+  $("#apps-hero-title").textContent = a.label;
+  $("#apps-hero-sub").textContent = a.id.startsWith("launcher:") ? "Оформление, звук, сеть и веб-пульт"
+    : [a.version && `Версия ${a.version}`, a.system ? "системное" : ""].filter(Boolean).join(" · ") || "Приложение";
+  $("#apps-hero-art").style.background = artCss(a);
+}
+document.addEventListener("mouseover", e => { const t = e.target.closest(".tile"); if (t) showHero(findApp(t.dataset.id)); });
+document.addEventListener("focusin", e => { const t = e.target.closest?.(".tile"); if (t) showHero(findApp(t.dataset.id)); });
+$("#apps-hero-open").onclick = () => { if (heroId) launch(heroId); };
+async function launch(id) {
+  const a = findApp(id);
+  try { await post("/api/apps/launch", {id}); toast(`Открываю «${a ? a.label : "приложение"}»`); setTimeout(refresh, 900); } catch {}
+}
+async function layoutOp(op, okMsg) {
+  try { S.layout = await post("/api/layout", op); renderApps(); if (okMsg) toast(okMsg); } catch { loadApps(); }
+}
+
+// Контекстное меню
+let menuEl = null;
+function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
+function openMenu(tile, x, y) {
+  closeMenu();
+  const id = tile.dataset.id, section = tile.dataset.section, a = findApp(id);
+  if (!a) return;
+  const builtin = id.startsWith("launcher:");
+  const items = [["open", "Открыть на ТВ"]];
+  if (section === "favorites") items.push(["unfav", "Убрать из Избранного"]);
+  else if (section === "order") items.push(["fav", "Добавить в Избранное"]);
+  if (section === "hidden") items.push(["unhide", "Показать на главном экране"]);
+  else if (!builtin) items.push(["hide", "Скрыть с главного экрана"]);
+  if (!builtin) items.push(["-"], ["info", "О приложении (на ТВ)"], ["stop", "Остановить"], ["-"], ["uninstall", "Удалить…", true]);
+  menuEl = document.createElement("div");
+  menuEl.className = "menu";
+  menuEl.setAttribute("role", "menu");
+  menuEl.innerHTML = `<div style="padding:6px 12px 8px;font-weight:600">${esc(a.label)}${a.version ? `<div class="row-hint" style="font-weight:400">${esc(a.pkg)} · ${esc(a.version)}</div>` : ""}</div><hr>` +
+    items.map(([k, t, d]) => k === "-" ? "<hr>" : `<button role="menuitem" data-m="${k}" class="${d ? "danger" : ""}">${t}</button>`).join("");
+  document.body.append(menuEl);
+  const r = menuEl.getBoundingClientRect();
+  menuEl.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + "px";
+  menuEl.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + "px";
+  menuEl.querySelector("button").focus();
+  menuEl.onclick = async e => {
+    const b = e.target.closest("[data-m]");
+    if (!b) return;
+    closeMenu();
+    switch (b.dataset.m) {
+      case "open": return launch(id);
+      case "fav": return layoutOp({op: "favorite", id, value: true}, "Добавлено в Избранное");
+      case "unfav": return layoutOp({op: "favorite", id, value: false});
+      case "hide": return layoutOp({op: "hide", id, value: true}, "Скрыто с главного экрана");
+      case "unhide": return layoutOp({op: "hide", id, value: false});
+      case "info": return post("/api/apps/action", {id, action: "info"}).then(() => toast("Открыто на телевизоре")).catch(() => {});
+      case "stop": return post("/api/apps/action", {id, action: "stop"}).then(r => toast(r.forced ? "Приложение остановлено" : "Фоновые процессы остановлены")).catch(() => {});
+      case "uninstall":
+        if (await confirmBox(`Удалить «${a.label}»?`, "На телевизоре появится запрос — подтвердите удаление пультом.", "Удалить", true))
+          post("/api/apps/action", {id, action: "uninstall"}).then(() => toast("Подтвердите удаление на телевизоре")).catch(() => {});
+    }
+  };
+}
+document.addEventListener("click", e => {
+  if (menuEl && !e.target.closest(".menu")) closeMenu();
+  const more = e.target.closest(".tile-more");
+  if (more) { e.stopPropagation(); const r = more.getBoundingClientRect(); openMenu(more.closest(".tile"), r.left, r.bottom + 6); return; }
+  const tile = e.target.closest(".tile");
+  if (tile && !e.target.closest(".menu")) launch(tile.dataset.id);
+}, true);
+document.addEventListener("contextmenu", e => {
+  const tile = e.target.closest(".tile");
+  if (tile) { e.preventDefault(); openMenu(tile, e.clientX, e.clientY); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+window.addEventListener("scroll", closeMenu, {passive: true});
+
+// Перетаскивание плиток
+(() => {
+  let dragId = null;
+  const clearMarks = () => $$(".drop-before, .drop-after, .drop-target").forEach(el => el.classList.remove("drop-before", "drop-after", "drop-target"));
+  document.addEventListener("dragstart", e => {
+    const t = e.target.closest(".tile");
+    if (!t) return;
+    dragId = t.dataset.id;
+    t.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", dragId);
+  });
+  document.addEventListener("dragend", () => { $$(".dragging").forEach(el => el.classList.remove("dragging")); clearMarks(); dragId = null; });
+  document.addEventListener("dragover", e => {
+    if (!dragId) return;
+    const zone = e.target.closest(".tiles");
+    if (!zone) return;
+    e.preventDefault();
+    clearMarks();
+    zone.classList.add("drop-target");
+    const t = e.target.closest(".tile");
+    if (t && t.dataset.id !== dragId) {
+      const r = t.getBoundingClientRect();
+      t.classList.add(e.clientX < r.left + r.width / 2 ? "drop-before" : "drop-after");
+    }
+  });
+  document.addEventListener("drop", async e => {
+    if (!dragId) return;
+    const zone = e.target.closest(".tiles");
+    if (!zone) return;
+    e.preventDefault();
+    const target = e.target.closest(".tile");
+    const before = target && target.classList.contains("drop-before");
+    clearMarks();
+    const moving = $(`.tile[data-id="${CSS.escape(dragId)}"]`);
+    if (!moving || target === moving) return;
+    $(".empty", zone)?.remove();
+    if (target) target.insertAdjacentElement(before ? "beforebegin" : "afterend", moving);
+    else zone.append(moving);
+    moving.dataset.section = zone.dataset.section;
+    const ids = id => $$(`#${id} .tile`).map(t => t.dataset.id);
+    // Поиск скрывает часть плиток — без фильтра порядок в DOM полный
+    if ($("#app-search").value) { $("#app-search").value = ""; }
+    const op = {op: "set", favorites: ids("tiles-dock"), order: ids("tiles-grid"), hidden: ids("tiles-hidden")};
+    await layoutOp(op);
+  });
+})();
+
+// ---------- установка ----------
+const drop = $("#drop");
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); drop.classList.add("over"); } }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove("over")));
+drop.addEventListener("drop", e => { e.preventDefault(); [...e.dataTransfer.files].forEach(uploadApk); });
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#apk-input").click(); } });
+$("#apk-input").addEventListener("change", e => { [...e.target.files].forEach(uploadApk); e.target.value = ""; });
+const fmtSize = b => b > 1073741824 ? (b / 1073741824).toFixed(1) + " ГБ" : b > 1048576 ? (b / 1048576).toFixed(1) + " МБ" : Math.max(1, Math.round(b / 1024)) + " КБ";
+function uploadApk(file) {
+  if (!/\.apk$/i.test(file.name)) { toast(`«${file.name}» — это не APK-файл`, true); return; }
+  if (/lockflow/i.test(file.name)) { updateUpload(file); return; }
+  $("#uploads-card").classList.remove("hidden");
+  const row = document.createElement("div");
+  row.className = "upl";
+  row.innerHTML = `<div class="upl-icon"><svg width="22" height="22"><use href="#i-pkg"/></svg></div>
+    <div class="upl-body"><div class="upl-name">${esc(file.name)}</div><div class="row-hint" data-s>Загрузка · ${fmtSize(file.size)}</div><div class="progress"><div></div></div></div>`;
+  $("#uploads").prepend(row);
+  const status = $("[data-s]", row), bar = $(".progress div", row);
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", "/api/install");
+  xhr.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
+  xhr.upload.onprogress = e => { if (e.lengthComputable) { const p = e.loaded / e.total * 100; bar.style.width = p + "%"; status.textContent = `Загрузка · ${Math.round(p)}% из ${fmtSize(file.size)}`; } };
+  xhr.onload = () => {
+    let data = {};
+    try { data = JSON.parse(xhr.responseText); } catch {}
+    if (xhr.status === 401) return showPair();
+    if (xhr.status >= 200 && xhr.status < 300 && !data.error) {
+      bar.style.width = "100%";
+      bar.style.background = "var(--ok)";
+      status.textContent = data.silent ? "Установлено — без подтверждения на ТВ" : "Подтвердите установку на телевизоре пультом";
+      toast(data.silent ? `Установлено: ${file.name}` : "Файл на телевизоре — подтвердите установку");
+      setTimeout(loadApps, 15000);
+    } else {
+      bar.style.background = "var(--danger)";
+      status.textContent = data.error || `Ошибка ${xhr.status}`;
+      toast(status.textContent, true);
+    }
+  };
+  xhr.onerror = () => { bar.style.background = "var(--danger)"; status.textContent = "Связь прервалась"; toast("Связь с телевизором прервалась", true); };
+  xhr.send(file);
+}
+
+// ---------- обновление LockFlow-TV ----------
+const Upd = {busy: false, target: null};
+function updStatus(text, kind) {
+  const el = $("#upd-status");
+  el.textContent = text;
+  el.className = "upd-status" + (kind ? " " + kind : "");
+}
+function updProgress(p, color) {
+  const bar = $("#upd-progress div");
+  bar.style.width = p + "%";
+  bar.style.background = color || "";
+}
+$("#upd-pick").onclick = () => $("#upd-input").click();
+$("#upd-input").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) updateUpload(f); });
+$("#upd-cancel").onclick = () => { $("#upd-body").classList.add("hidden"); Upd.target = null; };
+function updateUpload(file) {
+  if (Upd.busy) return;
+  Upd.busy = true;
+  go("install");
+  $("#upd-body").classList.remove("hidden");
+  $("#upd-actions").classList.add("hidden");
+  $("#upd-remote").classList.add("hidden");
+  $("#upd-progress").classList.remove("hidden");
+  $("#upd-from").textContent = S.meta?.version || "—";
+  $("#upd-to").textContent = "…";
+  updProgress(0);
+  updStatus(`Загрузка ${file.name} · ${fmtSize(file.size)}`);
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", "/api/update");
+  xhr.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
+  xhr.upload.onprogress = e => {
+    if (!e.lengthComputable) return;
+    const p = e.loaded / e.total * 100;
+    updProgress(p);
+    updStatus(p < 100 ? `Загрузка · ${Math.round(p)}%` : "Телевизор проверяет файл…");
+  };
+  xhr.onload = () => {
+    Upd.busy = false;
+    let data = {};
+    try { data = JSON.parse(xhr.responseText); } catch {}
+    if (xhr.status === 401) return showPair();
+    if (xhr.status < 200 || xhr.status >= 300 || data.error) {
+      updProgress(100, "var(--danger)");
+      $("#upd-to").textContent = "—";
+      updStatus(data.error || `Ошибка ${xhr.status}`, "err");
+      return;
+    }
+    Upd.target = data.version_name;
+    $("#upd-from").textContent = data.current_name;
+    $("#upd-to").textContent = data.version_name;
+    $("#upd-progress").classList.add("hidden");
+    const same = data.version_code === data.current_code;
+    updStatus(same ? "Это та же версия — LockFlow-TV будет переустановлена. Настройки сохранятся."
+                   : "Файл проверен: это LockFlow-TV с той же подписью. Настройки и подключённые устройства сохранятся.");
+    $("#upd-actions").classList.remove("hidden");
+  };
+  xhr.onerror = () => { Upd.busy = false; updProgress(100, "var(--danger)"); updStatus("Связь с телевизором прервалась", "err"); };
+  xhr.send(file);
+}
+$("#upd-confirm").onclick = async () => {
+  let r;
+  $("#upd-actions").classList.add("hidden");
+  updStatus("Устанавливается… Это может занять до минуты.");
+  try { r = await api("/api/update/confirm", {}); }
+  catch (e) {
+    // Связь оборвалась — значит, Android уже перезапускает LockFlow-TV с новой версией
+    if (e.status === 0) r = {silent: true};
+    else { updStatus(e.message, "err"); $("#upd-actions").classList.remove("hidden"); return; }
+  }
+  if (r.silent) {
+    updStatus("Установлено без подтверждения — LockFlow-TV перезапускается…");
+  } else {
+    $("#upd-remote").classList.remove("hidden");
+    updStatus((r.silent_error ? `Тихая установка не удалась: ${r.silent_error}. ` : "")
+      + "На телевизоре открылось окно установки. Выберите «Установить» и нажмите OK.", r.silent_error ? "err" : "");
+  }
+  waitForUpdate(Upd.target);
+};
+/** Ждём, пока LockFlow-TV перезапустится с новой версией, и перезагружаем страницу. */
+async function waitForUpdate(target) {
+  // При переустановке той же версии ждём именно перезапуска, иначе «готово» покажется сразу
+  const reinstall = target === S.meta?.version;
+  let wentDown = false;
+  for (let i = 0; i < 180; i++) {
+    await new Promise(r => setTimeout(r, 2000));
+    try {
+      const st = await (await fetch("/api/status", {cache: "no-store"})).json();
+      if (wentDown || (st.version === target && !reinstall)) {
+        if (st.version === target) {
+          updStatus(`Готово: LockFlow-TV ${target} установлена`, "ok");
+          $("#upd-remote").classList.add("hidden");
+          toast(`LockFlow-TV обновлена до ${target}`);
+          setTimeout(() => location.reload(), 1800);
+          return;
+        }
+        updStatus("LockFlow-TV запустилась, но версия не изменилась. Возможно, установку отменили.", "err");
+        return;
+      }
+    } catch {
+      if (!wentDown) updStatus("Устанавливается… Веб-пульт ненадолго отключится и подключится сам.");
+      wentDown = true;
+    }
+  }
+  updStatus("Телевизор долго не отвечает. Проверьте экран ТВ.", "err");
+}
+
+// ---------- телевизор ----------
+$("#screens").innerHTML = SCREENS.map(([id, name, icon]) => `<button class="sc" data-open="${id}"><svg><use href="#${icon}"/></svg>${name}</button>`).join("");
+$("#timeout-seg").innerHTML = TIMEOUTS.map(([v, t]) => `<button data-v="${v}" aria-pressed="false">${t}</button>`).join("");
+$("#timeout-seg").onclick = e => { const b = e.target.closest("button"); if (b) system({timeout: +b.dataset.v}); };
+async function system(patch) {
+  try { const tv = await post("/api/system", patch); if (S.state) { S.state.tv = tv; render(); } } catch { refresh(); }
+}
+function bindRange(id, key, label) {
+  const el = $("#" + id);
+  let timer;
+  el.addEventListener("input", () => {
+    S.editing.add(id);
+    paintRange(el);
+    $("#" + id + "-val").textContent = label(+el.value);
+    clearTimeout(timer);
+    timer = setTimeout(() => post("/api/system", {[key]: +el.value}).catch(() => {}), 120);
+  });
+  el.addEventListener("change", () => { clearTimeout(timer); post("/api/system", {[key]: +el.value}).catch(() => {}).finally(() => setTimeout(() => S.editing.delete(id), 800)); });
+}
+bindRange("vol", "volume", v => v);
+bindRange("bright", "brightness", v => v + "%");
+$("#vol-mute").onclick = () => system({muted: !S.state?.tv?.muted});
+$("#wifi-switch").onclick = async () => {
+  const on = S.state?.tv?.wifi?.enabled;
+  if (on && !await confirmBox("Выключить Wi-Fi?", "Если телевизор подключён по Wi-Fi, веб-пульт перестанет работать. Включить Wi-Fi обратно можно будет только пультом ТВ.", "Выключить", true)) return;
+  system({wifi: !on});
+};
+$("#bt-switch").onclick = () => system({bluetooth: !S.state?.tv?.bluetooth});
+function renderTv(tv) {
+  if (tv.error) return;
+  setRange($("#vol"), tv.volume, tv.volume_max);
+  if (!S.editing.has("vol")) $("#vol-val").textContent = tv.volume;
+  $("#vol-mute").innerHTML = `<svg><use href="#${tv.muted || tv.volume === 0 ? "i-mute" : "i-vol"}"/></svg>`;
+  setRange($("#bright"), tv.brightness);
+  if (!S.editing.has("bright")) $("#bright-val").textContent = tv.brightness + "%";
+  const idx = TIMEOUTS.findIndex(([v]) => tv.timeout <= v);
+  $$("#timeout-seg button").forEach((b, i) => b.setAttribute("aria-pressed", i === (idx < 0 ? TIMEOUTS.length - 1 : idx)));
+  const w = tv.wifi || {};
+  setSwitch($("#wifi-switch"), w.enabled);
+  $("#wifi-hint").textContent = w.ssid ? `${w.ssid} · сигнал ${"●".repeat(w.level || 0)}${"○".repeat(4 - (w.level || 0))}` : (w.enabled ? "Не подключено" : "Выключен");
+  $("#ip").textContent = tv.ip || "—";
+  $("#url").textContent = tv.url || "—";
+  $("#bt-row").classList.toggle("hidden", tv.bluetooth === null || tv.bluetooth === undefined);
+  setSwitch($("#bt-switch"), tv.bluetooth);
+}
+async function loadInfo() {
+  try {
+    const i = await api("/api/info");
+    const up = Math.floor(i.uptime_ms / 60000);
+    const meter = (free, total) => `<div class="meter"><div style="width:${Math.round((1 - free / total) * 100)}%"></div></div><div class="row-hint">${fmtSize(free)} свободно из ${fmtSize(total)}</div>`;
+    const rows = [
+      ["Модель", `${i.manufacturer} ${i.model}`], ["Android", `${i.android} (API ${i.sdk})`], ["Разрешение", i.resolution],
+      ["Процессор", i.abi], ["Работает", `${Math.floor(up / 60)} ч ${up % 60} мин`], ["LockFlow-TV", i.launcher_version],
+    ];
+    $("#info").innerHTML = rows.map(([k, v]) => `<div class="row"><div class="row-label">${k}</div><div class="row-value">${esc(v)}</div></div>`).join("") +
+      `<div class="row" style="display:block"><div class="row-label">Оперативная память</div>${meter(i.ram_free, i.ram_total)}</div>` +
+      `<div class="row" style="display:block"><div class="row-label">Хранилище</div>${meter(i.storage_free, i.storage_total)}</div>`;
+    renderGoogle(i);
+  } catch {}
+}
+$("#info-refresh").onclick = loadInfo;
+
+// ---------- специальные возможности ----------
+function renderAccess(cfg) {
+  $$("[data-cfg]").forEach(b => setSwitch(b, cfg[b.dataset.cfg]));
+  for (const [id, key, unit] of [["f-warm", "filter_warmth", "%"], ["f-dim", "filter_dim", "%"]]) {
+    const el = $("#" + id);
+    if (S.editing.has(id)) continue;
+    el.value = cfg[key] ?? 0; paintRange(el);
+    $("#" + id + "-val").textContent = (cfg[key] ?? 0) + unit;
+  }
+  if (document.activeElement !== $("#f-from")) $("#f-from").value = cfg.filter_from || "22:00";
+  if (document.activeElement !== $("#f-to")) $("#f-to").value = cfg.filter_to || "07:00";
+  $("#mouse-tv").textContent = S.mouse ? "Выключить" : "Включить";
+}
+$$("[data-cfg]").forEach(b => b.onclick = () => setConfig({[b.dataset.cfg]: b.getAttribute("aria-checked") !== "true"}));
+for (const [id, key] of [["f-warm", "filter_warmth"], ["f-dim", "filter_dim"]]) {
+  const el = $("#" + id);
+  let timer;
+  el.addEventListener("input", () => {
+    S.editing.add(id); paintRange(el); $("#" + id + "-val").textContent = el.value + "%";
+    clearTimeout(timer);
+    timer = setTimeout(() => setConfig({[key]: +el.value}).finally(() => setTimeout(() => S.editing.delete(id), 600)), 200);
+  });
+}
+for (const [id, key] of [["f-from", "filter_from"], ["f-to", "filter_to"]]) {
+  $("#" + id).addEventListener("change", e => { if (e.target.value) setConfig({[key]: e.target.value.slice(0, 5)}); });
+}
+$("#mouse-tv").onclick = () => { setMouse(!S.mouse); renderAccess(S.state.config); };
+
+// ---------- расширенный доступ и скрытые разделы ----------
+async function loadAdb() {
+  const st = await api("/api/adb").catch(() => null);
+  if (!st) return;
+  const modern = (st.sdk || 0) >= 30;
+  const debugState = st.mode === "tcp" ? "по сети (порт 5555)" : st.mode === "tls" ? "беспроводная отладка" : modern ? "выключена" : "выключена в прошивке";
+  const rows = [
+    ["Отладка", debugState],
+    ["LockFlow-TV", st.connected ? (st.root ? "доступ включён · права root" : "доступ включён") : "доступ не включён"],
+  ];
+  $("#adb-state").innerHTML = rows.map(([k, v]) => `<div class="row"><div class="row-label">${k}</div><div class="row-value">${v}</div></div>`).join("") +
+    (!st.port_open && !modern ? `<div class="note" style="margin-top:10px"><svg><use href="#i-warn"/></svg><div>На этой прошивке ADB по сети выключен. Если в «Для разработчиков» есть «Отладка по сети» — включите её. Иначе включить можно только с root или через сервисное меню производителя.</div></div>` : "");
+  // Android 11+: порт 5555 обычно закрыт — подключаемся к беспроводной отладке по коду
+  $("#adb-pair").classList.toggle("hidden", st.connected || !modern || st.mode === "tcp");
+  $("#adb-enable").classList.toggle("hidden", !st.port_open || st.connected);
+  $("#adb-flags").classList.toggle("hidden", !st.connected);
+  if (st.connected) {
+    const f = await api("/api/adb/settings").catch(() => null);
+    if (f) renderFlags(f);
+  }
+}
+function renderFlags(f) {
+  seg($("#adb-anim"), [["normal", "Обычные"], ["fast", "Быстрые"], ["off", "Выкл"]], f.animations, v => applyFlags({animations: v}));
+  $$("#adb-flags [data-flag]").forEach(b => setSwitch(b, f[b.dataset.flag]));
+}
+async function applyFlags(patch) {
+  try { renderFlags(await post("/api/adb/settings", patch)); toast("Готово"); } catch {}
+}
+$$("#adb-flags [data-flag]").forEach(b => b.onclick = () => applyFlags({[b.dataset.flag]: b.getAttribute("aria-checked") !== "true"}));
+$("#adb-enable").onclick = async () => {
+  const btn = $("#adb-enable");
+  btn.disabled = true;
+  toast("На телевизоре появится запрос — отметьте «Всегда разрешать» и нажмите OK пультом");
+  try { await post("/api/adb/enable"); toast("Расширенный доступ включён"); } catch {}
+  btn.disabled = false;
+  loadAdb();
+};
+$("#adb-code").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); });
+$("#adb-port").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 5); });
+$("#adb-pair-btn").onclick = async () => {
+  const code = $("#adb-code").value, port = +$("#adb-port").value || undefined;
+  if (code.length !== 6) { toast("Введите 6 цифр с экрана телевизора", true); return; }
+  const btn = $("#adb-pair-btn");
+  btn.disabled = true; btn.textContent = "Подключение…";
+  try {
+    await post("/api/adb/pair", {code, port});
+    toast("Расширенный доступ включён");
+    $("#adb-code").value = "";
+  } catch {}
+  btn.disabled = false; btn.textContent = "Подключить";
+  loadAdb();
+};
+async function loadScreens() {
+  const r = await api("/api/screens").catch(() => null);
+  const s = r && Array.isArray(r.all) ? {hidden: r.hidden || [], all: r.all} : null;
+  if (!s) return;
+  const btn = x => `<button class="sc" data-open="${esc(x.key)}" title="${esc(x.desc || x.key)}"><svg><use href="#i-gear"/></svg>${esc(x.title)}</button>`;
+  $("#hidden-screens").innerHTML = s.hidden.length ? s.hidden.map(btn).join("") : `<div class="muted">Скрытых разделов не найдено</div>`;
+  $("#all-screens-title").textContent = `Все экраны системных настроек (${s.all.length})`;
+  $("#all-screens").innerHTML = s.all.map(btn).join("");
+}
+function renderGoogle(i) {
+  const yes = (v, a, b) => v ? a : b;
+  const rows = [
+    ["Play Маркет", yes(i.play_store, "установлен", "нет")],
+    ["Сервисы Google", yes(i.google_services, "установлены", "нет")],
+    ["Root", i.su ? "найден su" : (S.adbRoot ? "ADB работает с правами root" : "нет")],
+  ];
+  $("#google-state").innerHTML = rows.map(([k, v]) => `<div class="row"><div class="row-label">${k}</div><div class="row-value">${v}</div></div>`).join("");
+  $("#google-hint").innerHTML = i.play_store
+    ? "Play Маркет на месте — приложения ставятся как обычно."
+    : `Play Маркет на Android 4.4 без системных прав обычно не запускается, поэтому ставить его вручную не стоит. Удобнее магазины без Google: <a href="https://tv.aptoide.com" target="_blank" rel="noopener">Aptoide TV</a> или APK с <a href="https://apkpure.com" target="_blank" rel="noopener">APKPure</a> — скачайте файл на компьютере и поставьте на вкладке «Установка».`;
+}
+$("#shot-take").onclick = async () => {
+  const btn = $("#shot-take");
+  btn.disabled = true;
+  try {
+    const res = await fetch("/api/screen?ts=" + Date.now(), {credentials: "same-origin"});
+    if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || `Ошибка ${res.status}`); }
+    const url = URL.createObjectURL(await res.blob());
+    const img = $("#shot-img");
+    if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
+    img.src = url; img.dataset.url = url;
+    img.classList.remove("hidden");
+    $("#shot-save").href = url;
+    $("#shot-save").classList.remove("hidden");
+  } catch (e) { toast(e.message, true); }
+  btn.disabled = false;
+};
+
+// ---------- оформление ----------
+function hexToRgb(h) { const n = parseInt((h || "#3A3A3E").slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function shade(h, f) { return "rgb(" + hexToRgb(h).map(c => Math.max(0, Math.min(255, Math.round(c * f)))).join(",") + ")"; }
+function rgba(h, a) { return `rgba(${hexToRgb(h).join(",")},${a})`; }
+function presetCss(p) {
+  const layers = p.blobs.map(b => `radial-gradient(ellipse ${b.r * 105 * .5625}% ${b.r * 105}% at ${b.x * 100}% ${b.y * 100}%, ${rgba(b.color, .8)} 0%, ${rgba(b.color, 0)} 100%)`);
+  return layers.join(", ") + ", " + p.base;
+}
+function wallpaperCss(cfg) {
+  if (cfg.wallpaper === "custom") return `url("/api/wallpaper/custom?rev=${cfg.wallpaper_rev}") center/cover`;
+  const p = S.meta?.presets.find(x => x.id === cfg.wallpaper) || S.meta?.presets[0];
+  return p ? presetCss(p) : "#111";
+}
+function seg(el, options, current, onPick) {
+  el.innerHTML = options.map(([v, t]) => `<button data-v="${esc(v)}" aria-pressed="${String(v) === String(current)}">${t}</button>`).join("");
+  el.onclick = e => { const b = e.target.closest("button"); if (b) onPick(b.dataset.v); };
+}
+async function setConfig(patch) {
+  try {
+    const cfg = await post("/api/config", patch);
+    if (S.state) { S.state.config = cfg; render(); }
+  } catch { refresh(); }
+}
+function renderLook(cfg) {
+  if (!cfg || !S.meta) return;
+  // Превью телевизора
+  const l = S.layout;
+  const cols = cfg.columns;
+  const dock = l ? l.dock.slice(0, cols) : [];
+  const grid = l ? l.grid.slice(0, cols) : [];
+  const focusApp = dock[0] || grid[0];
+  const tile = (a, focus) => `<div class="tv-tile${focus ? " focus" : ""}"><div class="tv-card" style="background:linear-gradient(180deg, ${shade(a.color, 1.18)}, ${shade(a.color, .82)})"><img src="${esc(a.icon)}" alt="" onerror="this.remove()"></div><div class="tv-label">${esc(a.label)}</div></div>`;
+  const rows = [];
+  for (let i = 0; i < grid.length; i += cols) rows.push(grid.slice(i, i + cols));
+  const now = new Date();
+  const clock = cfg.clock_24h ? `${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`
+    : `${now.getHours() % 12 || 12}:${String(now.getMinutes()).padStart(2, "0")} ${now.getHours() < 12 ? "AM" : "PM"}`;
+  const tv = $("#tv-preview");
+  tv.classList.toggle("labels-always", cfg.labels === "always");
+  const shelf = cfg.top_shelf && focusApp;
+  const hours = now.getHours();
+  const greeting = hours < 5 ? "Доброй ночи" : hours < 12 ? "Доброе утро" : hours < 18 ? "Добрый день" : "Добрый вечер";
+  tv.innerHTML = `<div class="tv-bg" style="background:${wallpaperCss(cfg)}"></div>
+    ${shelf ? `<div class="tv-art" style="background:${artCss(focusApp, "72% 40%", "50%")}"></div>` : ""}
+    <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.5),transparent 65%),linear-gradient(0deg,rgba(0,0,0,.65),transparent 55%)"></div>
+    <div class="tv-inner">
+      <div class="tv-clock">${clock}</div>
+      <div class="tv-title">${shelf ? esc(focusApp.label) : greeting}</div>
+      <div class="tv-hint">OK — открыть · удерживайте OK — действия · ↑ — пункт управления</div>
+      <div class="tv-dock">${dock.length ? `<div class="tv-row" style="grid-template-columns:repeat(${cols},1fr)">${dock.map((a, i) => tile(a, i === 0)).join("")}</div>` : ""}
+        <div class="tv-more">Все приложения</div>
+        ${rows.length ? `<div class="tv-row" style="grid-template-columns:repeat(${cols},1fr);height:5.5cqw;overflow:hidden">${rows[0].map(a => tile(a, false)).join("")}</div>` : ""}
+      </div>
+    </div>`;
+
+  // Обои
+  const sw = S.meta.presets.map(p => `<button class="swatch" data-wp="${p.id}" aria-pressed="${cfg.wallpaper === p.id}" style="background:${presetCss(p)}"><span>${esc(p.name)}</span></button>`);
+  if (cfg.wallpaper === "custom" || S.hasCustom) {
+    S.hasCustom = true;
+    sw.push(`<button class="swatch" data-wp="custom" aria-pressed="${cfg.wallpaper === "custom"}" style="background:url('/api/wallpaper/custom?rev=${cfg.wallpaper_rev}') center/cover"><span>Своё фото</span><span class="swatch-del" data-wp-del title="Удалить" role="button" aria-label="Удалить своё фото">✕</span></button>`);
+  }
+  sw.push(`<button class="swatch add" data-wp-add title="Загрузить фото"><div style="text-align:center"><svg><use href="#i-photo"/></svg><div style="font-size:12px;margin-top:2px">Своё фото</div></div></button>`);
+  $("#swatches").innerHTML = sw.join("");
+  $("#colors").innerHTML = S.meta.accents.map(a => `<button class="color" data-accent="${a.color}" title="${esc(a.name)}" aria-label="${esc(a.name)}" aria-pressed="${cfg.accent === a.color}" style="background:${a.color};color:${a.color}"></button>`).join("");
+  seg($("#cols-seg"), [[4, "4"], [5, "5"], [6, "6"], [7, "7"]], cfg.columns, v => setConfig({columns: +v}));
+  seg($("#labels-seg"), [["focus", "При выборе"], ["always", "Всегда"]], cfg.labels, v => setConfig({labels: v}));
+  setSwitch($("#shelf-switch"), cfg.top_shelf);
+  setSwitch($("#clock-switch"), cfg.clock_24h);
+  if (document.activeElement !== $("#tv-name")) $("#tv-name").value = cfg.tv_name;
+}
+$("#swatches").onclick = async e => {
+  if (e.target.closest("[data-wp-del]")) {
+    e.stopPropagation();
+    if (!await confirmBox("Удалить своё фото?", "Вместо него будут стандартные обои.", "Удалить", true)) return;
+    try { const cfg = await api("/api/wallpaper", undefined, "DELETE"); S.hasCustom = false; S.state.config = cfg; render(); } catch (err) { toast(err.message, true); }
+    return;
+  }
+  if (e.target.closest("[data-wp-add]")) return $("#wp-input").click();
+  const b = e.target.closest("[data-wp]");
+  if (b) setConfig({wallpaper: b.dataset.wp});
+};
+$("#wp-input").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  if (f.size > 30 * 1048576) return toast("Фото больше 30 МБ", true);
+  toast("Загружаю фото…");
+  try { const cfg = await api("/api/wallpaper", f); S.hasCustom = true; S.state.config = cfg; render(); toast("Обои обновлены"); }
+  catch (err) { toast(err.message, true); }
+});
+$("#colors").onclick = e => { const b = e.target.closest("[data-accent]"); if (b) setConfig({accent: b.dataset.accent}); };
+$("#shelf-switch").onclick = () => setConfig({top_shelf: !S.state.config.top_shelf});
+$("#clock-switch").onclick = () => setConfig({clock_24h: !S.state.config.clock_24h});
+$("#tv-name").addEventListener("change", e => { const v = e.target.value.trim(); if (v && v !== S.state.config.tv_name) setConfig({tv_name: v}).then(() => toast("Название сохранено")); });
+$("#tv-name").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+
+// ---------- трансляция экрана ----------
+// Режимы качества подстраиваются под декодер ТВ (сведения из /api/mirror/caps)
+let QUALITY = qualityPresets(null);
+function qualityPresets(caps) {
+  // 1080p60 — только если декодер заявляет уровень 4.2+ и панель 50/60 Гц
+  const hd60 = !!caps && caps.level >= 42 && (caps.refresh || 60) >= 50;
+  return {
+    max: {name: "Максимум", w: 1920, h: 1080, fps: 30, bitrate: 25e6, hint: "detail"},
+    sharp: {name: "Чёткость", w: 1920, h: 1080, fps: 30, bitrate: 14e6, hint: "detail"},
+    smooth: {name: "Плавность", w: hd60 ? 1920 : 1280, h: hd60 ? 1080 : 720, fps: 60, bitrate: hd60 ? 18e6 : 12e6, hint: "motion"},
+    light: {name: "Экономно", w: 1280, h: 720, fps: 30, bitrate: 5e6, hint: "detail"},
+  };
+}
+/** Сколько выдержит сеть ТВ: по кабелю — много, по Wi-Fi — около трети скорости соединения. */
+function networkCap(caps) {
+  if (!caps) return 16e6;
+  if (caps.network === "ethernet") return 30e6;
+  if (caps.network === "wifi" && caps.link_mbps > 0) return Math.max(4e6, Math.min(30e6, caps.link_mbps * 0.35e6));
+  return 16e6;
+}
+/** Строки кодека от лучшего к простому: High сжимает заметно лучше Baseline. */
+function codecList(caps, w, h, fps) {
+  const lvl = h > 720 ? (fps > 30 ? "2A" : "29") : (fps > 30 ? "20" : "1F");
+  const profiles = {high: ["6400", "4D40", "42E0"], main: ["4D40", "42E0"], baseline: ["42E0"]}[caps?.profile] || ["6400", "4D40", "42E0"];
+  const list = profiles.map(p => `avc1.${p}${lvl}`);
+  for (const c of ["avc1.42E02A", "avc1.4D402A", "avc1.64002A"]) if (!list.includes(c)) list.push(c);
+  return list;
+}
+/** Запас кадров на ТВ: рывки сети короче него не видны, но картинка отстаёт на столько же. */
+const BUFFERS = {
+  low: {name: "Малый", ms: 120},
+  mid: {name: "Средний", ms: 400},
+  high: {name: "Большой", ms: 1000},
+};
+// Второй монитор без быстрого отклика мыши неудобен, поэтому запас у каждого режима свой
+const Cast = {active: false, mode: "mirror", quality: "sharp", audio: true, caps: null, buffer: {mirror: "mid", extend: "low"}};
+async function loadCastCaps() {
+  if (Cast.caps) return;
+  Cast.capsLoading ||= api("/api/mirror/caps").then(caps => {
+    Cast.caps = caps;
+    QUALITY = qualityPresets(caps);
+    renderCast();
+  }).catch(() => {}).finally(() => { Cast.capsLoading = null; });
+  return Cast.capsLoading;
+}
+try {
+  const saved = JSON.parse(localStorage.getItem("cast") || "{}");
+  if (saved.mode) Cast.mode = saved.mode;
+  if (QUALITY[saved.quality]) Cast.quality = saved.quality;
+  if (typeof saved.audio === "boolean") Cast.audio = saved.audio;
+  for (const m of ["mirror", "extend"]) if (BUFFERS[saved.buffer?.[m]]) Cast.buffer[m] = saved.buffer[m];
+} catch {}
+const saveCast = () => { try { localStorage.setItem("cast", JSON.stringify({mode: Cast.mode, quality: Cast.quality, audio: Cast.audio, buffer: Cast.buffer})); } catch {} };
+const castTest = new URLSearchParams(location.search).has("castTest");
+
+function renderCast() {
+  const tls = S.state?.config?.tls_port;
+  const secureUrl = tls ? `https://${location.hostname}:${tls}/#cast` : "";
+  $("#cast-https-url").textContent = secureUrl.replace("/#cast", "") || "—";
+  $("#cast-cert").classList.toggle("hidden", !tls);
+  const supported = "VideoEncoder" in window && "MediaStreamTrackProcessor" in window && !!navigator.mediaDevices?.getDisplayMedia;
+  const secure = window.isSecureContext;
+  $("#cast-insecure").classList.toggle("hidden", secure);
+  if (!secure) $("#cast-secure-link").href = secureUrl || "#";
+  $("#cast-unsupported").classList.toggle("hidden", !secure || supported);
+  $("#cast-main").classList.toggle("hidden", !secure || !supported);
+  $$("#cast-modes .mode").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === Cast.mode));
+  $("#cast-extend-help").classList.toggle("hidden", Cast.mode !== "extend");
+  const cap = networkCap(Cast.caps);
+  $("#cast-quality").innerHTML = Object.entries(QUALITY).map(([k, q]) =>
+    `<button class="mode" data-q="${k}" aria-pressed="${k === Cast.quality}"><b>${q.name}</b><span>${q.h}p · ${q.fps} к/с · до ${Math.round(Math.min(q.bitrate, k === "max" ? q.bitrate : Math.max(cap, 5e6)) / 1e6)} Мбит/с</span></button>`).join("");
+  const c = Cast.caps;
+  $("#cast-caps").textContent = c
+    ? `Декодер ТВ: H.264 ${({high: "High", main: "Main", baseline: "Baseline"})[c.profile] || c.profile}${c.level ? " " + (c.level / 10).toFixed(1) : ""} · `
+      + (c.network === "ethernet" ? "сеть по кабелю" : c.network === "wifi" ? `Wi-Fi ${c.link_mbps || "?"} Мбит/с` : "сеть")
+      + " · битрейт подстраивается под сеть автоматически"
+    : "";
+  loadCastCaps();
+  $$("#cast-quality button").forEach(b => b.disabled = Cast.active);
+  $("#cast-quality").onclick = e => {
+    const b = e.target.closest("[data-q]");
+    if (b && !Cast.active) { Cast.quality = b.dataset.q; saveCast(); renderCast(); }
+  };
+  const buf = Cast.buffer[Cast.mode];
+  $("#cast-buffer").innerHTML = Object.entries(BUFFERS).map(([k, b]) =>
+    `<button class="mode" data-b="${k}" aria-pressed="${k === buf}" ${Cast.active ? "disabled" : ""}><b>${b.name}</b><span>${(b.ms / 1000).toLocaleString("ru-RU")} с</span></button>`).join("");
+  $("#cast-buffer-hint").textContent = "Больше буфер — меньше рывков, но картинка сильнее отстаёт от этого экрана"
+    + (Cast.mode === "extend" ? ". Для второго монитора лучше малый" : "");
+  $("#cast-buffer").onclick = e => {
+    const b = e.target.closest("[data-b]");
+    if (b && !Cast.active) { Cast.buffer[Cast.mode] = b.dataset.b; saveCast(); renderCast(); }
+  };
+  setSwitch($("#cast-audio"), Cast.audio, Cast.active);
+  $("#cast-start").classList.toggle("hidden", Cast.active);
+  $("#cast-stop").classList.toggle("hidden", !Cast.active);
+  $("#cast-live").classList.toggle("hidden", !Cast.active);
+  $("#cast-preview").classList.toggle("hidden", !Cast.active);
+  $("#cast-idle").classList.toggle("hidden", Cast.active);
+}
+$("#cast-modes").onclick = e => { const b = e.target.closest("[data-mode]"); if (b && !Cast.active) { Cast.mode = b.dataset.mode; saveCast(); renderCast(); } };
+$("#cast-audio").onclick = () => { if (!Cast.active) { Cast.audio = !Cast.audio; saveCast(); renderCast(); } };
+$("#cast-start").onclick = () => startCast();
+$("#cast-stop").onclick = () => stopCast("Трансляция остановлена");
+
+/** Тестовый источник для автоматической проверки: анимация на canvas и тон 440 Гц. */
+function testStream(q) {
+  const c = Object.assign(document.createElement("canvas"), {width: q.w, height: q.h});
+  const g = c.getContext("2d");
+  let t = 0;
+  setInterval(() => {
+    t++;
+    g.fillStyle = `hsl(${t * 3 % 360} 60% 35%)`; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = "#fff"; g.font = `${q.h / 8}px sans-serif`; g.fillText("Тест " + t, q.w / 10 + (t * 7) % (q.w / 2), q.h / 2);
+  }, 1000 / q.fps);
+  const stream = c.captureStream(q.fps);
+  const ac = new AudioContext({sampleRate: 48000});
+  const osc = ac.createOscillator(); const dst = ac.createMediaStreamDestination();
+  osc.connect(dst); osc.start();
+  dst.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+  return stream;
+}
+
+async function startCast() {
+  if (Cast.active) return;
+  const q = QUALITY[Cast.quality];
+  let stream;
+  try {
+    stream = castTest ? testStream(q) : await navigator.mediaDevices.getDisplayMedia({
+      video: {width: {max: q.w}, height: {max: q.h}, frameRate: {ideal: q.fps, max: q.fps}, cursor: "always"},
+      audio: Cast.audio ? {echoCancellation: false, noiseSuppression: false, autoGainControl: false, sampleRate: 48000, channelCount: 2} : false,
+      systemAudio: Cast.audio ? "include" : "exclude",
+      selfBrowserSurface: "exclude",
+      surfaceSwitching: "include",
+      monitorTypeSurfaces: "include",
+    });
+  } catch (e) {
+    if (e.name !== "NotAllowedError" && e.name !== "AbortError") toast("Не удалось захватить экран: " + e.message, true);
+    return;
+  }
+  // Профиль кодека выбирается по декодеру ТВ — дожидаемся его ответа (после окна выбора экрана)
+  if (!Cast.caps) await loadCastCaps();
+  const vtrack = stream.getVideoTracks()[0];
+  const atrack = Cast.audio ? stream.getAudioTracks()[0] : null;
+  if (Cast.audio && !atrack && !castTest) toast("Звук не захвачен — в окне выбора отметьте «Поделиться системным звуком»");
+  // «detail» бережёт чёткость текста, «motion» — плавность видео
+  try { vtrack.contentHint = q.hint; } catch {}
+
+  // «Максимум» стартует с полного битрейта, остальные — с оценки сети; дальше подстройка
+  const startRate = Cast.quality === "max" ? q.bitrate : Math.min(q.bitrate, Math.max(networkCap(Cast.caps), 5e6));
+  const s = Cast.session = {stream, q, running: true, bytes: 0, frames: 0, dropped: 0, lastKey: 0, forceKey: true, enc: null, encW: 0, encH: 0,
+    lastFrame: null, tv: null, bitrate: startRate, skip: new Set(), codec: "", cfg: null,
+    lastTs: -1, delay: BUFFERS[Cast.buffer[Cast.mode]].ms, outVideo: [], outAudio: [], startedAt: performance.now(), lastFrameAt: 0, lastEncodeAt: 0, refreshes: 0, adaptAt: 0, calmSince: performance.now()};
+  Cast.active = true;
+  $("#cast-preview").srcObject = stream;
+  $("#cast-stat").textContent = "Подключение…";
+  $("#cast-tv-stat").textContent = "ТВ: ожидание";
+  renderCast();
+  vtrack.addEventListener("ended", () => stopCast("Трансляция остановлена"));
+
+  const ws = s.ws = new WebSocket(`wss://${location.host}/api/mirror/ws`);
+  ws.binaryType = "arraybuffer";
+  const ready = new Promise((resolve, reject) => {
+    ws.onmessage = e => {
+      let m = {};
+      try { m = JSON.parse(e.data); } catch {}
+      if (m.type === "ready") resolve();
+      else if (m.type === "error") reject(new Error(m.message));
+      else if (m.type === "keyframe") requestKey(s);
+      else if (m.type === "stats") { s.tv = {...m, at: performance.now()}; }
+      else if (m.type === "decoderError") onDecoderError(s, m);
+      else if (m.type === "stopped") stopCast(m.message || "Трансляцию остановили на телевизоре");
+      else if (m.type === "replaced") stopCast("Трансляцию перехватило другое устройство");
+    };
+    ws.onerror = () => reject(new Error("Нет связи с телевизором"));
+    ws.onclose = () => { reject(new Error("Соединение закрыто")); if (s.running) stopCast("Связь с телевизором прервалась"); };
+  });
+  ready.catch(() => {}); // ошибку покажет await ниже
+  try {
+    await new Promise((res, rej) => { ws.onopen = res; setTimeout(() => rej(new Error("Телевизор не ответил")), 8000); });
+    const set = vtrack.getSettings();
+    ws.send(JSON.stringify({type: "start", width: set.width || q.w, height: set.height || q.h, fps: q.fps, audio: !!atrack, buffer: s.delay}));
+    await ready;
+  } catch (e) {
+    // Эту трансляцию уже остановили: запоздалая ошибка не должна оборвать новую
+    if (!s.running) return;
+    toast(e.message, true);
+    return stopCast();
+  }
+  if (!s.running) return;
+  let ticks = 0;
+  s.stopTimer = workerTimer(10, () => {
+    if (!s.running) return;
+    flushOut(s);
+    ticks++;
+    if (ticks % 10 === 0) refreshStatic(s);
+    if (ticks % 25 === 0 && ws.readyState === 1) ws.send('{"type":"tick"}');
+    if (ticks % 100 === 0) { updateCastStats(s); adaptBitrate(s); }
+  });
+  pumpVideo(s, vtrack).catch(e => { if (s.running) { toast("Ошибка видео: " + e.message, true); stopCast(); } });
+  if (atrack) pumpAudio(s, atrack).catch(() => {});
+  toast("Трансляция началась");
+}
+
+/** Таймер в Worker: в фоновой вкладке обычные таймеры срабатывают лишь раз в секунду. */
+function workerTimer(ms, fn) {
+  const url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${ms})`], {type: "text/javascript"}));
+  const w = new Worker(url);
+  URL.revokeObjectURL(url);
+  w.onmessage = fn;
+  return () => w.terminate();
+}
+
+/**
+ * Единые часы для видео и звука (performance.now, мкс): у дорожек захвата свои начала
+ * отсчёта, а телевизор сводит картинку со звуком по меткам. Берём самую быструю доставку
+ * кадра в страницу — так метки остаются ровными, даже если страница подтормаживает.
+ */
+function mapTime(clock, ts) {
+  const now = performance.now(), seen = now * 1000 - ts;
+  if (clock.offset === undefined || Math.abs(seen - clock.offset) > 5e6) clock.offset = seen;
+  else clock.offset = Math.min(clock.offset + (now - clock.at) * 0.2, seen);
+  clock.at = now;
+  return Math.max(0, Math.round(ts + clock.offset));
+}
+
+// Буфер отправки. Готовые кадры ждут здесь, а в сокет уходит не больше ~100 мс данных:
+// так видно, насколько сеть отстаёт, звук обгоняет видео, а устаревшее можно отменить.
+const outLag = s => s.outVideo.length ? performance.now() - s.outVideo[0].at : 0;
+function flushOut(s) {
+  if (s.ws.readyState !== 1) return;
+  const limit = Math.max(64e3, s.bitrate / 80);
+  while (s.ws.bufferedAmount < limit) {
+    const p = s.outAudio.shift() || s.outVideo.shift();
+    if (!p) return;
+    s.ws.send(p.buf);
+    s.bytes += p.buf.byteLength;
+  }
+  // Сеть стояла дольше, чем телевизор может ждать: продолжаем со свежего ключевого кадра
+  if (outLag(s) > s.delay + 1000) {
+    const key = s.outVideo.findLastIndex(p => p.key);
+    if (key > 0) s.dropped += s.outVideo.splice(0, key).length;
+    else if (s.outVideo.length > 1) { s.dropped += s.outVideo.length; s.outVideo = []; requestKey(s); }
+  }
+  while (s.outAudio.length && performance.now() - s.outAudio[0].at > s.delay + 1000) s.outAudio.shift();
+}
+
+async function configureEncoder(s, w, h) {
+  if (s.enc) { try { s.enc.close(); } catch {} }
+  s.enc = null;
+  for (const codec of codecList(Cast.caps, w, h, s.q.fps)) {
+    if (s.skip.has(codec.slice(5, 9))) continue;
+    const cfg = {codec, width: w, height: h, bitrate: Math.round(s.bitrate), bitrateMode: "variable", framerate: s.q.fps, latencyMode: "realtime", avc: {format: "annexb"}};
+    let ok = false;
+    try { ok = (await VideoEncoder.isConfigSupported(cfg)).supported; } catch {}
+    if (!ok) continue;
+    s.enc = new VideoEncoder({
+      output: (chunk) => sendVideo(s, chunk, w, h),
+      error: (e) => { if (s.running) { toast("Кодировщик: " + e.message, true); stopCast(); } },
+    });
+    s.enc.configure(cfg);
+    s.cfg = cfg; s.codec = codec;
+    s.encW = w; s.encH = h; s.forceKey = true;
+    return;
+  }
+  throw new Error("Браузер не умеет кодировать H.264");
+}
+
+function sendVideo(s, chunk, w, h) {
+  if (!s.running || s.ws.readyState !== 1) return;
+  const buf = new ArrayBuffer(13 + chunk.byteLength);
+  const dv = new DataView(buf);
+  dv.setUint8(0, chunk.type === "key" ? 1 : 2);
+  dv.setBigUint64(1, BigInt(Math.max(0, Math.round(chunk.timestamp))));
+  dv.setUint16(9, w); dv.setUint16(11, h);
+  chunk.copyTo(new Uint8Array(buf, 13));
+  s.outVideo.push({buf, key: chunk.type === "key", at: performance.now()});
+  s.frames++;
+  flushOut(s);
+}
+
+/** Повторно закодировать последний кадр (с новой меткой времени — они должны расти). */
+function encodeLast(s, keyFrame) {
+  const ts = Math.max(s.lastTs + 1000, s.lastFrame.timestamp + Math.round((performance.now() - s.lastFrameAt) * 1000));
+  const f = new VideoFrame(s.lastFrame, {timestamp: ts});
+  s.enc.encode(f, {keyFrame});
+  f.close();
+  s.lastTs = ts;
+  s.lastEncodeAt = performance.now();
+  if (keyFrame) s.lastKey = s.lastEncodeAt;
+}
+
+function requestKey(s) {
+  // Ключевой кадр уже в очереди — второй только нагрузит сеть
+  const queued = s.outVideo.findIndex(p => p.key);
+  if (queued >= 0) { s.outVideo.splice(0, queued); return; }
+  // Без опорного кадра телевизор эти кадры всё равно отбросит
+  s.outVideo = [];
+  // На статичном экране новых кадров нет — перекодируем последний
+  if (s.lastFrame && s.enc && s.enc.state === "configured") encodeLast(s, true);
+  else s.forceKey = true;
+}
+
+/**
+ * Экран замер (текст, рабочий стол) — дважды докодируем последний кадр:
+ * кодировщик тратит свободный битрейт на детали, и картинка становится чёткой.
+ */
+function refreshStatic(s) {
+  if (!s.running || !s.lastFrame || !s.enc || s.enc.state !== "configured" || s.refreshes >= 2) return;
+  if (performance.now() - s.lastEncodeAt < (s.refreshes ? 700 : 250)) return;
+  if (s.enc.encodeQueueSize > 0 || s.outVideo.length) return;
+  encodeLast(s, false);
+  s.refreshes++;
+}
+
+/**
+ * Битрейт под сеть: копится очередь отправки, тает буфер ТВ или он теряет кадры — снижаем,
+ * несколько секунд всё гладко — поднимаем обратно до потолка режима.
+ */
+function adaptBitrate(s) {
+  if (!s.running || !s.enc || s.enc.state !== "configured" || !s.cfg) return;
+  const now = performance.now();
+  const tvLost = s.tv && s.tv.dropped > 0 && s.tv.at > s.adaptAt;
+  const tvLow = s.tv && s.tv.margin < s.delay * 0.25 && s.tv.at > s.adaptAt;
+  // Первые секунды буфер только наполняется
+  const congested = now - s.startedAt > 3000 && (outLag(s) > Math.max(80, s.delay * 0.3) || tvLost || tvLow);
+  if (congested) s.calmSince = now;
+  let next = s.bitrate;
+  if (congested && now - s.adaptAt > 1500) next = Math.max(2e6, s.bitrate * 0.7);
+  else if (!congested && now - s.calmSince > 6000 && now - s.adaptAt > 4000) next = Math.min(s.q.bitrate, s.bitrate * 1.2);
+  if (Math.abs(next - s.bitrate) < 3e5) return;
+  s.bitrate = next;
+  s.adaptAt = now;
+  s.cfg = {...s.cfg, bitrate: Math.round(next)};
+  try { s.enc.configure(s.cfg); } catch {}
+}
+
+/** Декодер ТВ не принял профиль (High/Main) — переходим на более простой. */
+async function onDecoderError(s, m) {
+  if (!s.running) return;
+  if (m.restarted) toast("Декодер телевизора дал сбой — перезапускаю показ в более простом режиме");
+  if (!s.codec || s.codec.startsWith("avc1.42")) return;
+  s.skip.add(s.codec.slice(5, 9));
+  if (m.baseline) { s.skip.add("6400"); s.skip.add("4D40"); }
+  if (!m.restarted) toast("Телевизор не поддержал этот профиль H.264 — переключаюсь на совместимый");
+  await configureEncoder(s, s.encW, s.encH);
+}
+
+async function pumpVideo(s, track) {
+  const reader = new MediaStreamTrackProcessor({track}).readable.getReader();
+  const clock = {};
+  s.readers = [reader];
+  while (s.running) {
+    const {value: frame, done} = await reader.read();
+    if (done || !s.running) { frame?.close(); break; }
+    const ts = mapTime(clock, frame.timestamp);
+    const w = frame.displayWidth & ~1, h = frame.displayHeight & ~1;
+    if (!s.enc || w !== s.encW || h !== s.encH) await configureEncoder(s, w, h);
+    // Метки времени должны расти (между ними могли быть докодированные кадры)
+    const f = new VideoFrame(frame, {timestamp: Math.max(s.lastTs + 1000, ts)});
+    frame.close();
+    if (s.lastFrame) s.lastFrame.close();
+    s.lastFrame = f.clone();
+    s.lastFrameAt = performance.now();
+    s.refreshes = 0;
+    // Не успеваем — пропускаем кадр до кодирования, цепочка кадров не рвётся
+    if (s.enc.encodeQueueSize > (s.delay >= 400 ? 6 : 2) || outLag(s) > Math.max(150, s.delay * 0.8)) { f.close(); s.dropped++; continue; }
+    const now = performance.now();
+    // По TCP кадры не теряются: ключевой — раз в 10 с или по запросу ТВ.
+    // Частые ключевые кадры дают «пульсацию» чёткости.
+    const key = s.forceKey || now - s.lastKey > 10000;
+    s.enc.encode(f, {keyFrame: key});
+    s.lastTs = f.timestamp;
+    s.lastEncodeAt = now;
+    if (key) { s.forceKey = false; s.lastKey = now; }
+    f.close();
+  }
+}
+
+async function pumpAudio(s, track) {
+  const reader = new MediaStreamTrackProcessor({track}).readable.getReader();
+  s.readers.push(reader);
+  const clock = {};
+  let planes = [];
+  while (s.running) {
+    const {value: ad, done} = await reader.read();
+    if (done || !s.running) { ad?.close(); break; }
+    const ch = Math.min(2, ad.numberOfChannels), n = ad.numberOfFrames;
+    const buf = new ArrayBuffer(14 + n * ch * 2);
+    const dv = new DataView(buf);
+    dv.setUint8(0, 3);
+    dv.setBigUint64(1, BigInt(mapTime(clock, ad.timestamp)));
+    dv.setUint32(9, ad.sampleRate); dv.setUint8(13, ch);
+    const pcm = new Int16Array(buf, 14);
+    for (let c = 0; c < ch; c++) {
+      if (!planes[c] || planes[c].length < n) planes[c] = new Float32Array(n);
+      ad.copyTo(planes[c], {planeIndex: c, format: "f32-planar"});
+      const p = planes[c];
+      for (let i = 0; i < n; i++) { const v = p[i]; pcm[i * ch + c] = v >= 1 ? 32767 : v <= -1 ? -32768 : v * 32767; }
+    }
+    ad.close();
+    s.outAudio.push({buf, at: performance.now()});
+    flushOut(s);
+  }
+}
+
+function updateCastStats(s) {
+  // Таймеры в фоновой вкладке срабатывают пачками — считаем по реальному времени
+  const now = performance.now(), dt = (now - (s.statAt || now - 1000)) / 1000;
+  if (dt < 0.5) return;
+  s.statAt = now;
+  const fps = Math.round(s.frames / dt), mbps = (s.bytes * 8 / dt / 1e6).toFixed(1);
+  const prof = ({"6400": "High", "4D40": "Main", "42E0": "Baseline"})[s.codec.slice(5, 9)] || "";
+  $("#cast-stat").textContent = `${s.encW}×${s.encH} · ${fps} к/с · ${mbps} Мбит/с · ${prof} · цель ${(s.bitrate / 1e6).toFixed(0)}`;
+  $("#cast-tv-stat").textContent = s.tv ? `ТВ: ${s.tv.fps} к/с${s.tv.dropped ? ` · пропущено ${s.tv.dropped}` : ""}${s.tv.delay ? ` · буфер ${(s.tv.delay / 1000).toFixed(1)} с` : ""}` : "ТВ: ожидание";
+  s.bytes = 0; s.frames = 0;
+}
+
+function stopCast(message) {
+  const s = Cast.session;
+  if (!s || !s.running) return;
+  s.running = false;
+  s.stopTimer?.();
+  s.outVideo = []; s.outAudio = [];
+  (s.readers || []).forEach(r => r.cancel().catch(() => {}));
+  s.stream.getTracks().forEach(t => t.stop());
+  try { s.lastFrame?.close(); } catch {}
+  try { if (s.enc && s.enc.state !== "closed") s.enc.close(); } catch {}
+  try { if (s.ws.readyState === 1) s.ws.send('{"type":"stop"}'); s.ws.close(); } catch {}
+  $("#cast-preview").srcObject = null;
+  Cast.active = false;
+  Cast.session = null;
+  renderCast();
+  if (message) toast(message);
+}
+window.addEventListener("beforeunload", () => stopCast());
+
+// ---------- устройства ----------
+async function loadDevices() {
+  try {
+    const list = await api("/api/devices");
+    const fmt = ms => ms ? new Date(ms).toLocaleString("ru-RU", {day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"}) : "—";
+    $("#devices").innerHTML = list.length ? list.slice().reverse().map(d => `<div class="dev">
+        <div class="dev-icon"><svg><use href="#${/iPhone|Android|iPad/.test(d.name) ? "i-phone" : "i-devices"}"/></svg></div>
+        <div class="dev-body"><div class="row-label">${esc(d.name)}${d.current ? `<span class="badge">Это устройство</span>` : ""}</div>
+          <div class="row-hint">Подключено ${fmt(d.created)} · активность ${fmt(d.last_seen)}${d.last_ip ? ` · ${esc(d.last_ip)}` : ""}</div></div>
+        <button class="btn small danger" data-revoke="${esc(d.id)}" data-name="${esc(d.name)}" data-current="${d.current}">Отключить</button></div>`).join("")
+      : `<div class="empty">Подключённых устройств нет</div>`;
+  } catch {}
+  loadSecurity();
+}
+const EVENT_KIND = {
+  paired: ["good", "Подключено устройство"], revoked: ["warn", "Отключение"], code: ["", "Запрос кода"],
+  window: ["", "Окно подключения"], failed: ["bad", "Неверный код"], locked: ["bad", "Блокировка"], blocked: ["bad", "Отклонён запрос"],
+};
+async function loadSecurity() {
+  try {
+    const sec = await api("/api/security");
+    const p = sec.pairing;
+    const live = $("#pairing-live");
+    live.classList.toggle("hidden", !(p.open && !p.first_device) && !p.locked_for);
+    live.style.background = p.locked_for ? "color-mix(in srgb, var(--danger) 14%, transparent)" : "";
+    $("#pairing-close").classList.toggle("hidden", !!p.locked_for);
+    $("#pairing-live-text").textContent = p.locked_for
+      ? `Подключение заблокировано из-за неверных кодов ещё на ${Math.ceil(p.locked_for / 60)} мин.`
+      : `Окно подключения открыто ещё ${Math.floor(p.window_left / 60)}:${String(p.window_left % 60).padStart(2, "0")}. Откройте пульт на новом устройстве`;
+    const fmt = ms => new Date(ms).toLocaleString("ru-RU", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+    $("#security-log").innerHTML = sec.events.length ? sec.events.slice(0, 30).map(e => {
+      const [cls, title] = EVENT_KIND[e.kind] || ["", e.kind];
+      return `<div class="ev"><span class="ev-dot ${cls}"></span><div class="ev-body"><div class="row-label">${title}</div>
+        <div class="row-hint">${esc(e.detail)}${e.ip ? ` · ${esc(e.ip)}` : ""}</div></div><div class="ev-time">${fmt(e.at)}</div></div>`;
+    }).join("") : `<div class="empty">Событий пока нет</div>`;
+    clearTimeout(S.secTimer);
+    if (S.page === "devices" && p.open && !p.first_device) S.secTimer = setTimeout(loadDevices, 3000);
+  } catch {}
+}
+$("#security-refresh").onclick = loadDevices;
+$("#pairing-open").onclick = async () => {
+  try { await post("/api/pairing/open"); toast("Окно подключения открыто на 3 минуты"); loadDevices(); } catch {}
+};
+$("#pairing-close").onclick = async () => { try { await post("/api/pairing/close"); loadDevices(); } catch {} };
+$("#revoke-others").onclick = async () => {
+  if (!await confirmBox("Отключить все остальные устройства?", "Останется только это устройство. Остальным понадобится новый код — например, если потерялся телефон.", "Отключить", true)) return;
+  try { await post("/api/devices/revoke-others"); toast("Остальные устройства отключены"); loadDevices(); } catch {}
+};
+$("#devices").onclick = async e => {
+  const b = e.target.closest("[data-revoke]");
+  if (!b) return;
+  const self = b.dataset.current === "true";
+  if (!await confirmBox(`Отключить «${b.dataset.name}»?`, self ? "Это устройство потеряет доступ, понадобится новый код." : "Устройству понадобится новый код, чтобы снова управлять телевизором.", "Отключить", true)) return;
+  try { await post("/api/devices/revoke", {id: b.dataset.revoke}); toast("Устройство отключено"); if (self) location.reload(); else loadDevices(); } catch {}
+};
+// ---------- запуск ----------
+let pollTimer;
+async function boot() {
+  try {
+    S.meta = await api("/api/meta");
+  } catch (e) { if (e.status !== 401) setTimeout(boot, 3000); return; }
+  $("#pair").classList.add("hidden");
+  $("#app").classList.remove("hidden");
+  await Promise.all([refresh(), loadApps()]);
+  go(location.hash.slice(1) || "remote");
+  if (castTest) { go("cast"); startCast(); }
+  clearInterval(pollTimer);
+  pollTimer = setInterval(() => { if (!document.hidden) refresh(); }, 2500);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.meta) refresh(); });
+window.addEventListener("hashchange", () => { if (S.meta) go(location.hash.slice(1)); });
+buildNav();
+(async () => {
+  try {
+    const st = await api("/api/status");
+    document.documentElement.style.setProperty("--accent", st.accent);
+    $$("[data-tv-name]").forEach(el => el.textContent = st.name);
+    if (st.authorized) boot(); else showPair(st);
+  } catch { toast("Телевизор недоступен — проверьте, что он включён и в той же сети", true); setTimeout(() => location.reload(), 5000); }
+})();
+</script>
+</body>
+</html>
